@@ -146,6 +146,13 @@ thread/atomic backend とは別に、task 同期 API を高レイヤで提供す
 - shared memory layout と 4-byte alignment 制約
 - host 実装差分（runtime ごとの差）をどこで吸収するか
 
+実装メモ（このリポジトリの現状）:
+
+- `src/threading_backend_wasi.mbt` で `multithread_platform_wasi_threads()` を公開
+- 現段階では `MultithreadPlatform` 契約の入口のみ（ops は unsupported）
+- `tools/wasi_threads_probe.wat` + `scripts/run_wasi_threads_probe.sh` で
+  wasmtime flags (`-S threads=y`, `-W threads=y`, `-W shared-memory=y`) の実行要件を検証可能
+
 ## Capability Baseline
 
 - Native:

@@ -33,6 +33,8 @@ pub fn multithread_platform_node_worker() -> MultithreadPlatform
 
 pub fn multithread_platform_unsupported(backend_kind? : ThreadBackendKind) -> MultithreadPlatform
 
+pub fn multithread_platform_wasi_threads() -> MultithreadPlatform
+
 pub fn multithread_platform_web_worker() -> MultithreadPlatform
 
 pub fn mutex_ops_unsupported() -> MutexOps

@@ -41,3 +41,7 @@ release-check: fmt info check test
 release-check-all:
     just release-check
     just target=native check test
+
+# Probe WASI threads + wasm atomics with wasmtime flags
+experimental-wasi-threads-probe:
+    ./scripts/run_wasi_threads_probe.sh
