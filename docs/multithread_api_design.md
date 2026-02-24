@@ -48,7 +48,7 @@ thread/atomic backend とは別に、task 同期 API を高レイヤで提供す
 
 これにより:
 
-- WASI: `start_arg` をそのまま渡せる
+- WASI: `start_arg` 1 引数 ABI に `entry_id/start_arg` payload を詰めて渡せる
 - Node: `workerData` に `entry_id/start_arg` を渡せる
 - C: `pthread_create` の `void* arg` へ同じ payload を渡せる
 
@@ -149,9 +149,13 @@ thread/atomic backend とは別に、task 同期 API を高レイヤで提供す
 実装メモ（このリポジトリの現状）:
 
 - `src/threading_backend_wasi.mbt` で `multithread_platform_wasi_threads()` を公開
-- `thread.spawn` は `wasi::thread-spawn` import を呼ぶ最小実装を追加
+- `thread.spawn` は `entry_id/start_arg` を shared metadata に encode して
+  `wasi::thread-spawn` に渡す実装
 - `thread.detach` は no-op 成功、`thread.join` は unsupported（capability でも禁止）
-- `current_thread_id` は暫定で `0`（`wasi_thread_start` wiring 前）
+- `wasi_thread_start_bind(tid, start_arg)` で worker 文脈を bind し、
+  `current_thread_id` から `tid` を取得可能
+  （現状は shared cell ベースの best-effort 実装）
+- `wasi_thread_start_decode_entry_id/start_arg` で worker 側 dispatch payload を復元
 - `AtomicOps` は `extern "wasm"` の `i32.atomic.*` / `memory.atomic.*` で最小実装
 - `MutexOps` は CAS + `memory.atomic.wait32/notify` で最小実装
 - shared memory は `memory_id` ごとの固定 slot（64KiB）に写像する暫定実装

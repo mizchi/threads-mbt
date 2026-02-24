@@ -8,7 +8,7 @@ options(
     "wasm": {
       "exports": [ "wasi_thread_start" ],
       "import-memory": { "module": "env", "name": "memory" },
-      "memory-limits": { "max": 65, "min": 65 },
+      "memory-limits": { "max": 512, "min": 65 },
       "shared-memory": true,
     },
   },

@@ -47,6 +47,42 @@ fn wasi_page_bytes() -> Int {
 }
 
 ///|
+fn wasi_spawn_meta_page() -> Int {
+  63
+}
+
+///|
+fn wasi_spawn_meta_counter_ptr() -> Int {
+  wasi_spawn_meta_page() * wasi_page_bytes()
+}
+
+///|
+fn wasi_spawn_meta_current_tid_ptr() -> Int {
+  // Shared-cell fallback for `current_thread_id`; this is not strict TLS.
+  wasi_spawn_meta_counter_ptr() + 4
+}
+
+///|
+fn wasi_spawn_meta_data_ptr(slot : Int) -> Int {
+  wasi_spawn_meta_counter_ptr() + 8 + slot * 8
+}
+
+///|
+fn wasi_spawn_meta_end_addr() -> Int {
+  (wasi_spawn_meta_page() + 1) * wasi_page_bytes()
+}
+
+///|
+fn wasi_spawn_meta_max_slots() -> Int {
+  (wasi_page_bytes() - 8) / 8
+}
+
+///|
+fn has_wasi_spawn_meta_memory() -> Bool {
+  wasi_memory_size_pages() >= wasi_spawn_meta_page() + 1
+}
+
+///|
 fn wasi_slot_bytes() -> Int {
   65_536
 }
@@ -79,6 +115,73 @@ fn wasi_spawn_error(code : Int) -> ThreadError {
     thread_error_host_failure(
       "thread.spawn: wasi thread-spawn failed (errno=" + errno.to_string() + ")",
     )
+  }
+}
+
+///|
+fn is_wasi_spawn_payload_ptr(encoded_start_arg : Int) -> Bool {
+  let payload_min = wasi_spawn_meta_counter_ptr() + 8
+  let payload_max = wasi_spawn_meta_end_addr()
+  encoded_start_arg >= payload_min &&
+  encoded_start_arg + 8 <= payload_max &&
+  (encoded_start_arg - payload_min) % 8 == 0
+}
+
+///|
+fn encode_wasi_spawn_spec(spec : SpawnSpec) -> Result[Int, ThreadError] {
+  match
+    ensure_wasi_memory_capacity(wasi_spawn_meta_end_addr(), "thread.spawn") {
+    Ok(_) => {
+      let slot = wasi_atomic_add_i32_raw(wasi_spawn_meta_counter_ptr(), 1)
+      if slot < 0 || slot >= wasi_spawn_meta_max_slots() {
+        Err(thread_error_resource_exhausted())
+      } else {
+        let payload_ptr = wasi_spawn_meta_data_ptr(slot)
+        let _ = wasi_atomic_store_i32_raw(payload_ptr, spec.entry_id)
+        let _ = wasi_atomic_store_i32_raw(payload_ptr + 4, spec.start_arg)
+        Ok(payload_ptr)
+      }
+    }
+    Err(err) => Err(err)
+  }
+}
+
+///|
+pub fn wasi_thread_start_bind(tid : ThreadId, encoded_start_arg : Int) -> Unit {
+  if has_wasi_spawn_meta_memory() {
+    let _ = wasi_atomic_store_i32_raw(wasi_spawn_meta_current_tid_ptr(), tid)
+    let _ = encoded_start_arg
+  } else {
+    ()
+  }
+}
+
+///|
+pub fn wasi_thread_start_decode_entry_id(encoded_start_arg : Int) -> Int {
+  if has_wasi_spawn_meta_memory() &&
+    is_wasi_spawn_payload_ptr(encoded_start_arg) {
+    wasi_atomic_load_i32_raw(encoded_start_arg)
+  } else {
+    0
+  }
+}
+
+///|
+pub fn wasi_thread_start_decode_start_arg(encoded_start_arg : Int) -> Int {
+  if has_wasi_spawn_meta_memory() &&
+    is_wasi_spawn_payload_ptr(encoded_start_arg) {
+    wasi_atomic_load_i32_raw(encoded_start_arg + 4)
+  } else {
+    encoded_start_arg
+  }
+}
+
+///|
+pub fn wasi_current_thread_id() -> Int {
+  if has_wasi_spawn_meta_memory() {
+    wasi_atomic_load_i32_raw(wasi_spawn_meta_current_tid_ptr())
+  } else {
+    0
   }
 }
 
@@ -168,25 +271,22 @@ fn decode_wait_result_wasi(code : Int) -> Result[WaitResult, ThreadError] {
 fn thread_ops_wasi_threads() -> ThreadOps {
   {
     spawn: fn(spec : SpawnSpec) {
-      if spec.entry_id != 0 {
-        Err(
-          Unsupported(
-            "thread.spawn: wasi backend currently supports entry_id = 0 only",
-          ),
-        )
-      } else {
-        let thread_id = wasi_thread_spawn(spec.start_arg)
-        if thread_id > 0 {
-          Ok(thread_id)
-        } else if thread_id < 0 {
-          Err(wasi_spawn_error(thread_id))
-        } else {
-          Err(
-            thread_error_host_failure(
-              "thread.spawn: wasi thread-spawn returned invalid thread id 0",
-            ),
-          )
+      match encode_wasi_spawn_spec(spec) {
+        Ok(encoded_start_arg) => {
+          let thread_id = wasi_thread_spawn(encoded_start_arg)
+          if thread_id > 0 {
+            Ok(thread_id)
+          } else if thread_id < 0 {
+            Err(wasi_spawn_error(thread_id))
+          } else {
+            Err(
+              thread_error_host_failure(
+                "thread.spawn: wasi thread-spawn returned invalid thread id 0",
+              ),
+            )
+          }
         }
+        Err(err) => Err(err)
       }
     },
     join: fn(_thread_id : ThreadId) {
@@ -194,9 +294,11 @@ fn thread_ops_wasi_threads() -> ThreadOps {
     },
     detach: fn(_thread_id : ThreadId) { Ok(()) },
     current_thread_id: fn() {
-      // WASI threads ABI passes tid to `wasi_thread_start`; this backend does
-      // not wire that callback yet, so only main-thread id is exposed.
-      0
+      if has_wasi_spawn_meta_memory() {
+        wasi_atomic_load_i32_raw(wasi_spawn_meta_current_tid_ptr())
+      } else {
+        0
+      }
     },
   }
 }
