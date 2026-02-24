@@ -17,6 +17,7 @@ pub type AtomicOffset = Int
 pub enum ThreadBackendKind {
   BackendNative
   BackendNodeWorker
+  BackendWebWorker
   BackendWasiThreads
 } derive(Show, Eq)
 
@@ -28,6 +29,11 @@ pub fn backend_native() -> ThreadBackendKind {
 ///|
 pub fn backend_node_worker() -> ThreadBackendKind {
   BackendNodeWorker
+}
+
+///|
+pub fn backend_web_worker() -> ThreadBackendKind {
+  BackendWebWorker
 }
 
 ///|
@@ -235,6 +241,11 @@ pub fn node_worker_capabilities() -> PlatformCapabilities {
 }
 
 ///|
+pub fn web_worker_capabilities() -> PlatformCapabilities {
+  platform_capabilities(supports_blocking_wait_on_main_thread=false)
+}
+
+///|
 pub fn wasi_threads_capabilities() -> PlatformCapabilities {
   platform_capabilities(supports_join=false)
 }
@@ -246,6 +257,7 @@ pub fn default_capabilities_for_backend(
   match backend_kind {
     BackendNative => native_capabilities()
     BackendNodeWorker => node_worker_capabilities()
+    BackendWebWorker => web_worker_capabilities()
     BackendWasiThreads => wasi_threads_capabilities()
   }
 }

@@ -19,6 +19,8 @@ pub fn backend_node_worker() -> ThreadBackendKind
 
 pub fn backend_wasi_threads() -> ThreadBackendKind
 
+pub fn backend_web_worker() -> ThreadBackendKind
+
 pub fn default_capabilities_for_backend(ThreadBackendKind) -> PlatformCapabilities
 
 pub fn fib(Int) -> Int64
@@ -30,6 +32,8 @@ pub fn multithread_platform_native_c() -> MultithreadPlatform
 pub fn multithread_platform_node_worker() -> MultithreadPlatform
 
 pub fn multithread_platform_unsupported(backend_kind? : ThreadBackendKind) -> MultithreadPlatform
+
+pub fn multithread_platform_web_worker() -> MultithreadPlatform
 
 pub fn mutex_ops_unsupported() -> MutexOps
 
@@ -88,6 +92,8 @@ pub fn wait_ok() -> WaitResult
 pub fn wait_timed_out() -> WaitResult
 
 pub fn wasi_threads_capabilities() -> PlatformCapabilities
+
+pub fn web_worker_capabilities() -> PlatformCapabilities
 
 // Errors
 
@@ -152,6 +158,7 @@ pub struct SpawnSpec {
 pub enum ThreadBackendKind {
   BackendNative
   BackendNodeWorker
+  BackendWebWorker
   BackendWasiThreads
 }
 pub impl Eq for ThreadBackendKind

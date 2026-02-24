@@ -15,5 +15,8 @@ options(
     "threading_backend_node.mbt": [ "js" ],
     "threading_backend_node_stub.mbt": [ "native", "wasm", "wasm-gc" ],
     "threading_backend_node_test.mbt": [ "js" ],
+    "threading_backend_web_worker.mbt": [ "js" ],
+    "threading_backend_web_worker_stub.mbt": [ "native", "wasm", "wasm-gc" ],
+    "threading_backend_web_worker_test.mbt": [ "js" ],
   },
 )

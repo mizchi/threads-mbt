@@ -2,10 +2,11 @@
 
 ## Goal
 
-MoonBit 本体が直接マルチスレッド機能を持たない前提で、次の 3 backend を同一 API で抽象する。
+MoonBit 本体が直接マルチスレッド機能を持たない前提で、次の backend を同一 API で抽象する。
 
 - Native C (`extern "C"`): atomics + mutex + thread lifecycle
 - Node.js (`extern "js"`): `node:worker_threads` + `SharedArrayBuffer` + `Atomics`
+- Browser WebWorker (`extern "js"`): `Worker` + `SharedArrayBuffer` + `Atomics`
 - 将来 WASI Threads: `wasi_thread_spawn` / `wasi_thread_start`
 
 優先順位は「API 契約の安定化 > 個別 backend 実装の最適化」。
@@ -53,13 +54,13 @@ thread/atomic backend とは別に、task 同期 API を高レイヤで提供す
 
 ## Interface Mapping
 
-| Contract | WASI Threads | WebAssembly Threads | Node worker_threads | Native C |
-|---|---|---|---|---|
-| `spawn(spec)` | `wasi_thread_spawn(start_arg)` | N/A (host API 側) | `new Worker(..., { workerData })` | `pthread_create` |
-| child entry | export `wasi_thread_start(tid, start_arg)` | thread で同じ shared memory を利用 | worker 側 bootstrap で dispatch | start routine で dispatch |
-| `wait_i32(addr, expect, timeout_ns)` | host 実装依存 | `memory.atomic.wait32/64` | `Atomics.wait(typedArray, idx, value, timeout_ms)` | futex or condvar/atomics で実装 |
-| `notify_one/all(addr)` | host 実装依存 | `memory.atomic.notify` | `Atomics.notify` | futex_wake or condvar signal/broadcast |
-| `MutexOps` | library 実装 | atomic wait/notify で構成 | atomic wait/notify で構成 | pthread mutex or atomic wait/notify |
+| Contract | WASI Threads | WebAssembly Threads | Node worker_threads | Browser WebWorker | Native C |
+|---|---|---|---|---|---|
+| `spawn(spec)` | `wasi_thread_spawn(start_arg)` | N/A (host API 側) | `new Worker(..., { workerData })` | `new Worker(blob_url)` + `postMessage` | `pthread_create` |
+| child entry | export `wasi_thread_start(tid, start_arg)` | thread で同じ shared memory を利用 | worker 側 bootstrap で dispatch | worker 側 bootstrap で dispatch | start routine で dispatch |
+| `wait_i32(addr, expect, timeout_ns)` | host 実装依存 | `memory.atomic.wait32/64` | `Atomics.wait(typedArray, idx, value, timeout_ms)` | `Atomics.wait`(worker) / timeout polling(main) | futex or condvar/atomics で実装 |
+| `notify_one/all(addr)` | host 実装依存 | `memory.atomic.notify` | `Atomics.notify` | `Atomics.notify` | futex_wake or condvar signal/broadcast |
+| `MutexOps` | library 実装 | atomic wait/notify で構成 | atomic wait/notify で構成 | atomic wait/notify で構成 | pthread mutex or atomic wait/notify |
 
 ## Semantics Policy
 
@@ -112,7 +113,28 @@ thread/atomic backend とは別に、task 同期 API を高レイヤで提供す
 - `wait_i32` は `nanosleep` ポーリングによる最小実装（`not-equal/ok/timed-out`）
 - `mutex` は shared atomic cell (`0: unlocked / 1: locked`) を CAS で操作
 
-### Spike C: WASI Threads backend
+### Spike C: Browser WebWorker backend (`extern "js"`)
+
+目的:
+
+- browser の `Worker` と `Atomics` で契約 API が成立するか検証
+
+確認項目:
+
+- `supports_blocking_wait_on_main_thread = false` を維持
+- `SharedArrayBuffer` 利用要件（`crossOriginIsolated`）未充足時の error 変換
+- `detach` を handle 破棄として扱えるか
+
+実装メモ（このリポジトリの現状）:
+
+- `src/threading_backend_web_worker.mbt` で `multithread_platform_web_worker()` を提供
+- `Worker + Blob URL` で起動し `postMessage` で `entry_id/start_arg` を渡す
+- Deno runtime では `new Worker(url, { type: "module" })` を使って起動
+- atomic memory は `SharedArrayBuffer + Int32Array + Atomics.*` で実装
+- `wait_i32(None)` は `Unsupported`、timeout 指定時は有限ポーリングで実装
+- 非 js target 向けに `src/threading_backend_web_worker_stub.mbt` を配置
+
+### Spike D: WASI Threads backend
 
 目的:
 
@@ -132,6 +154,11 @@ thread/atomic backend とは別に、task 同期 API を高レイヤで提供す
   - `supports_wait_timeout = true`
   - `supports_blocking_wait_on_main_thread = true`
 - Node worker_threads:
+  - `supports_join = true`
+  - `supports_detach = true`
+  - `supports_wait_timeout = true`
+  - `supports_blocking_wait_on_main_thread = false`
+- Browser WebWorker:
   - `supports_join = true`
   - `supports_detach = true`
   - `supports_wait_timeout = true`

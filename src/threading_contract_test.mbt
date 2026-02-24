@@ -81,6 +81,10 @@ test "backend default capabilities are explicit" {
   assert_eq(node.supports_join, true)
   assert_eq(node.supports_blocking_wait_on_main_thread, false)
 
+  let web = default_capabilities_for_backend(backend_web_worker())
+  assert_eq(web.supports_join, true)
+  assert_eq(web.supports_blocking_wait_on_main_thread, false)
+
   let wasi = default_capabilities_for_backend(backend_wasi_threads())
   assert_eq(wasi.supports_join, false)
 }
