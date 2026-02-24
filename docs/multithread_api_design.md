@@ -149,7 +149,10 @@ thread/atomic backend とは別に、task 同期 API を高レイヤで提供す
 実装メモ（このリポジトリの現状）:
 
 - `src/threading_backend_wasi.mbt` で `multithread_platform_wasi_threads()` を公開
-- 現段階では `MultithreadPlatform` 契約の入口のみ（ops は unsupported）
+- `thread.spawn` は `wasi::thread-spawn` import を呼ぶ最小実装を追加
+- `thread.detach` は no-op 成功、`thread.join` は unsupported（capability でも禁止）
+- `current_thread_id` は暫定で `0`（`wasi_thread_start` wiring 前）
+- `AtomicOps` / `MutexOps` は未実装で unsupported のまま
 - `tools/wasi_threads_probe.wat` + `scripts/run_wasi_threads_probe.sh` で
   wasmtime flags (`-S threads=y`, `-W threads=y`, `-W shared-memory=y`) の実行要件を検証可能
 

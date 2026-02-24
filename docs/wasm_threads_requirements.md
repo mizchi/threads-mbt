@@ -53,6 +53,6 @@ just experimental-wasi-threads-probe
 
 ## メモ
 
-- `src/threading_backend_wasi.mbt` は現時点では契約レイヤの入口のみ。
-- 実 backend 実装（`wasi::thread-spawn` import + wasm atomic 命令の統合）は、
-  実行環境側で上記フラグを標準化した後に段階導入する。
+- `src/threading_backend_wasi.mbt` は `thread.spawn` を `wasi::thread-spawn`
+  import で呼ぶ最小実装まで導入済み（`join` は unsupported、`detach` は no-op）。
+- `AtomicOps` / `MutexOps` は未実装のため、次段で wasm atomic 命令を統合する。
