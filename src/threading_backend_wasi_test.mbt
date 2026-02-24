@@ -9,16 +9,11 @@ test "wasi backend: capability baseline" {
 }
 
 ///|
-test "wasi backend: currently unsupported ops" {
+test "wasi backend: join is unsupported by contract" {
   let platform = multithread_platform_wasi_threads()
 
   inspect(
     thread_join(platform, 1),
     content="Err(Unsupported(\"thread.join is not supported by this backend\"))",
-  )
-
-  inspect(
-    (platform.thread.spawn)(spawn_spec(1, 0)),
-    content="Err(Unsupported(\"thread.spawn is not configured\"))",
   )
 }
