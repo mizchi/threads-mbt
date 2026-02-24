@@ -36,10 +36,17 @@
 just experimental-wasi-threads-probe
 ```
 
+MoonBit 側 backend の最小動作確認（`AtomicOps` 経路）:
+
+```bash
+just experimental-wasi-backend-probe
+```
+
 同等の直接実行:
 
 ```bash
 ./scripts/run_wasi_threads_probe.sh
+./scripts/run_wasi_backend_probe.sh
 ```
 
 ## 代表的な失敗パターン
@@ -55,4 +62,8 @@ just experimental-wasi-threads-probe
 
 - `src/threading_backend_wasi.mbt` は `thread.spawn` を `wasi::thread-spawn`
   import で呼ぶ最小実装まで導入済み（`join` は unsupported、`detach` は no-op）。
-- `AtomicOps` / `MutexOps` は未実装のため、次段で wasm atomic 命令を統合する。
+- `AtomicOps` / `MutexOps` も `extern "wasm"` の atomic 命令で最小実装済み。
+- `SharedMemory(memory_id, byte_length)` は `memory_id` ごとの固定 slot（64KiB）へ
+  写像する暫定方式。将来的には allocator/metadata の導入で置き換える。
+- `experimental-wasi-backend-probe` は現時点で `load/store/add/cmpxchg` 経路を検証
+  （`wait/notify` を実運用で検証するには shared memory 付きビルドが必要）。

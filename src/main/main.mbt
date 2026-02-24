@@ -1,5 +1,4 @@
 ///|
-async fn main noraise {
-  @async.sleep(16)
+fn main noraise {
   10 |> @lib.fib |> println
 }

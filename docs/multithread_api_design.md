@@ -152,9 +152,13 @@ thread/atomic backend とは別に、task 同期 API を高レイヤで提供す
 - `thread.spawn` は `wasi::thread-spawn` import を呼ぶ最小実装を追加
 - `thread.detach` は no-op 成功、`thread.join` は unsupported（capability でも禁止）
 - `current_thread_id` は暫定で `0`（`wasi_thread_start` wiring 前）
-- `AtomicOps` / `MutexOps` は未実装で unsupported のまま
+- `AtomicOps` は `extern "wasm"` の `i32.atomic.*` / `memory.atomic.*` で最小実装
+- `MutexOps` は CAS + `memory.atomic.wait32/notify` で最小実装
+- shared memory は `memory_id` ごとの固定 slot（64KiB）に写像する暫定実装
 - `tools/wasi_threads_probe.wat` + `scripts/run_wasi_threads_probe.sh` で
   wasmtime flags (`-S threads=y`, `-W threads=y`, `-W shared-memory=y`) の実行要件を検証可能
+- `src/wasi_probe/main.mbt` + `scripts/run_wasi_backend_probe.sh` で
+  MoonBit backend の atomic 演算経路（load/store/add/cmpxchg）を実行検証可能
 
 ## Capability Baseline
 
