@@ -49,3 +49,7 @@ experimental-wasi-threads-probe:
 # Probe the MoonBit wasi backend (spawn + wait path) with wasmtime flags
 experimental-wasi-backend-probe:
     ./scripts/run_wasi_backend_probe.sh
+
+# Run WASI integration tests (requires wasmtime + wasm-tools)
+test-wasi:
+    ./scripts/run_wasi_tests.sh
