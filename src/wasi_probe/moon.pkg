@@ -4,6 +4,14 @@ import {
 
 options(
   "is-main": true,
+  link: {
+    "wasm": {
+      "exports": [ "wasi_thread_start" ],
+      "import-memory": { "module": "env", "name": "memory" },
+      "memory-limits": { "max": 65, "min": 65 },
+      "shared-memory": true,
+    },
+  },
   targets: {
     "main.mbt": [ "wasm" ],
     "main_stub.mbt": [ "js", "native", "wasm-gc" ],

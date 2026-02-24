@@ -158,7 +158,7 @@ thread/atomic backend とは別に、task 同期 API を高レイヤで提供す
 - `tools/wasi_threads_probe.wat` + `scripts/run_wasi_threads_probe.sh` で
   wasmtime flags (`-S threads=y`, `-W threads=y`, `-W shared-memory=y`) の実行要件を検証可能
 - `src/wasi_probe/main.mbt` + `scripts/run_wasi_backend_probe.sh` で
-  MoonBit backend の atomic 演算経路（load/store/add/cmpxchg）を実行検証可能
+  MoonBit backend の `spawn` + `wait/notify` 経路を実行検証可能
 
 ## Capability Baseline
 

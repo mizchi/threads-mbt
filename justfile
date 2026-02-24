@@ -46,6 +46,6 @@ release-check-all:
 experimental-wasi-threads-probe:
     ./scripts/run_wasi_threads_probe.sh
 
-# Probe the MoonBit wasi backend (atomic ops path) with wasmtime flags
+# Probe the MoonBit wasi backend (spawn + wait path) with wasmtime flags
 experimental-wasi-backend-probe:
     ./scripts/run_wasi_backend_probe.sh

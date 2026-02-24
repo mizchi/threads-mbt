@@ -65,5 +65,7 @@ just experimental-wasi-backend-probe
 - `AtomicOps` / `MutexOps` も `extern "wasm"` の atomic 命令で最小実装済み。
 - `SharedMemory(memory_id, byte_length)` は `memory_id` ごとの固定 slot（64KiB）へ
   写像する暫定方式。将来的には allocator/metadata の導入で置き換える。
-- `experimental-wasi-backend-probe` は現時点で `load/store/add/cmpxchg` 経路を検証
-  （`wait/notify` を実運用で検証するには shared memory 付きビルドが必要）。
+- `experimental-wasi-backend-probe` は `wasi::thread-spawn` + `wasi_thread_start` 連携で
+  `spawn` と `wait/notify` 経路まで検証する。
+- `src/wasi_probe/moon.pkg` では threads ABI に合わせて `wasi_thread_start` export、
+  `env::memory` shared import（`memory-limits: 65..65`）を明示している。
