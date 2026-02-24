@@ -1,0 +1,121 @@
+///|
+test "atomic_i32 validates 4-byte alignment" {
+  let mem = shared_memory(0, 64).unwrap()
+  let ok = atomic_i32(mem, 8)
+  assert_true(ok is Ok(_))
+
+  let bad = atomic_i32(mem, 6)
+  match bad {
+    Err(InvalidArgument(message)) =>
+      assert_eq(message, "atomic offset must be >= 0 and 4-byte aligned")
+    _ => assert_true(false)
+  }
+}
+
+///|
+test "spawn_spec has sane defaults" {
+  let spec = spawn_spec(7, 128)
+  assert_eq(spec.entry_id, 7)
+  assert_eq(spec.start_arg, 128)
+  assert_eq(spec.options.detached, false)
+  assert_true(spec.options.stack_size is None)
+  assert_true(spec.options.name is None)
+}
+
+///|
+test "unsupported platform returns Unsupported errors" {
+  let platform = multithread_platform_unsupported(
+    backend_kind=backend_node_worker(),
+  )
+  let spawn_result = (platform.thread.spawn)(spawn_spec(1, 0))
+  let mem = shared_memory(0, 64).unwrap()
+  let lock_result = (platform.mutex.lock)(
+    mutex_ref(atomic_i32(mem, 0).unwrap()),
+  )
+
+  inspect(
+    spawn_result,
+    content="Err(Unsupported(\"thread.spawn is not configured\"))",
+  )
+  inspect(
+    lock_result,
+    content="Err(Unsupported(\"mutex.lock is not configured\"))",
+  )
+}
+
+///|
+test "shared memory validates byte length constraints" {
+  match shared_memory(0, 63) {
+    Err(InvalidArgument(message)) =>
+      assert_eq(message, "shared memory byte_length must be 4-byte aligned")
+    _ => assert_true(false)
+  }
+
+  match shared_memory(0, 0) {
+    Err(InvalidArgument(message)) =>
+      assert_eq(message, "shared memory byte_length must be > 0")
+    _ => assert_true(false)
+  }
+}
+
+///|
+test "atomic_i32 validates in-memory bounds" {
+  let mem = shared_memory(0, 64).unwrap()
+  let ok = atomic_i32(mem, 60)
+  assert_true(ok is Ok(_))
+
+  match atomic_i32(mem, 64) {
+    Err(InvalidArgument(message)) =>
+      assert_eq(message, "atomic i32 requires offset + 4 <= shared memory size")
+    _ => assert_true(false)
+  }
+}
+
+///|
+test "backend default capabilities are explicit" {
+  let native = default_capabilities_for_backend(backend_native())
+  assert_eq(native.supports_join, true)
+  assert_eq(native.supports_blocking_wait_on_main_thread, true)
+
+  let node = default_capabilities_for_backend(backend_node_worker())
+  assert_eq(node.supports_join, true)
+  assert_eq(node.supports_blocking_wait_on_main_thread, false)
+
+  let wasi = default_capabilities_for_backend(backend_wasi_threads())
+  assert_eq(wasi.supports_join, false)
+}
+
+///|
+test "thread_join checks capability before backend op" {
+  let platform = multithread_platform_unsupported(
+    backend_kind=backend_wasi_threads(),
+  )
+  inspect(
+    thread_join(platform, 1),
+    content="Err(Unsupported(\"thread.join is not supported by this backend\"))",
+  )
+}
+
+///|
+test "atomic_wait_i32 guards main-thread blocking semantics" {
+  let platform = multithread_platform_unsupported(
+    backend_kind=backend_node_worker(),
+  )
+  let mem = shared_memory(0, 64).unwrap()
+  let addr = atomic_i32(mem, 0).unwrap()
+
+  inspect(
+    atomic_wait_i32(platform, addr, 0, caller_context=wait_caller_main_thread()),
+    content="Err(Unsupported(\"atomic.wait_i32 is not allowed on main thread for this backend\"))",
+  )
+
+  inspect(
+    atomic_wait_i32(
+      platform,
+      addr,
+      0,
+      caller_context=wait_caller_worker_thread(),
+    ),
+    content="Err(Unsupported(\"atomic.wait_i32 is not configured\"))",
+  )
+}

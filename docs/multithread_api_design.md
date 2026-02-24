@@ -1,0 +1,150 @@
+# Multithread API Design (Contract First)
+
+## Goal
+
+MoonBit 本体が直接マルチスレッド機能を持たない前提で、次の 3 backend を同一 API で抽象する。
+
+- Native C (`extern "C"`): atomics + mutex + thread lifecycle
+- Node.js (`extern "js"`): `node:worker_threads` + `SharedArrayBuffer` + `Atomics`
+- 将来 WASI Threads: `wasi_thread_spawn` / `wasi_thread_start`
+
+優先順位は「API 契約の安定化 > 個別 backend 実装の最適化」。
+
+## Contract Layer
+
+契約は [src/threading_contract.mbt](/Users/mz/ghq/github.com/mizchi/atomics/src/threading_contract.mbt) に配置。
+
+- `ThreadOps`: `spawn / join / detach / current_thread_id`
+- `AtomicOps`: `load/store/add/cmpxchg/wait/notify`
+- `MutexOps`: `lock/try_lock/unlock`
+- `PlatformCapabilities`: backend ごとの差分（`supports_join` など）を明示
+- `MultithreadPlatform`: backend 実体の束ね
+- `SpawnSpec`: `entry_id` + `start_arg` + options
+- `SharedMemory`: memory boundary とサイズ制約を明示
+- `AtomicI32Ref`: `SharedMemory + offset` で参照先を明示し 4 byte align を必須化
+- `thread_join` / `atomic_wait_i32`: capability 事前チェック付きの安全エントリ
+
+`multithread_platform_unsupported()` は契約テスト/段階導入用の no-op backend。
+
+## Task Sync Layer
+
+thread/atomic backend とは別に、task 同期 API を高レイヤで提供する。
+
+- 実装: [src/threading_task_sync.mbt](/Users/mz/ghq/github.com/mizchi/atomics/src/threading_task_sync.mbt)
+- `TaskSemaphore`: `moonbitlang/async/semaphore` のラッパ
+- `TaskCond`: `moonbitlang/async/cond_var` のラッパ
+
+狙い:
+
+- user-facing な同期は `async` 流儀（cancellable / cooperative）に寄せる
+- backend 差分（native/js/wasi）は低レイヤ `MultithreadPlatform` に閉じ込める
+- 将来、task 層と thread 層の接続戦略を変更しても API を保ちやすくする
+
+## Why This Shape
+
+`wasi-threads` の ABI は `start_arg` ベースで thread を起動するため、closure capture ではなく
+`entry_id + start_arg` で entry dispatch する設計に寄せる。
+
+これにより:
+
+- WASI: `start_arg` をそのまま渡せる
+- Node: `workerData` に `entry_id/start_arg` を渡せる
+- C: `pthread_create` の `void* arg` へ同じ payload を渡せる
+
+## Interface Mapping
+
+| Contract | WASI Threads | WebAssembly Threads | Node worker_threads | Native C |
+|---|---|---|---|---|
+| `spawn(spec)` | `wasi_thread_spawn(start_arg)` | N/A (host API 側) | `new Worker(..., { workerData })` | `pthread_create` |
+| child entry | export `wasi_thread_start(tid, start_arg)` | thread で同じ shared memory を利用 | worker 側 bootstrap で dispatch | start routine で dispatch |
+| `wait_i32(addr, expect, timeout_ns)` | host 実装依存 | `memory.atomic.wait32/64` | `Atomics.wait(typedArray, idx, value, timeout_ms)` | futex or condvar/atomics で実装 |
+| `notify_one/all(addr)` | host 実装依存 | `memory.atomic.notify` | `Atomics.notify` | futex_wake or condvar signal/broadcast |
+| `MutexOps` | library 実装 | atomic wait/notify で構成 | atomic wait/notify で構成 | pthread mutex or atomic wait/notify |
+
+## Semantics Policy
+
+- Atomic address は `SharedMemory` 上の `i32` word 単位で扱う (`AtomicI32Ref`)
+- `atomic_i32` は `offset + 4 <= shared_memory.byte_length` を検証
+- `wait` timeout は契約上 `ns` (`Int64?`)。`None` は無期限
+- `thread_join` は `capabilities.supports_join` を先に検証
+- `atomic_wait_i32` は caller context（main/worker）と timeout 対応可否を先に検証
+- `spawn` failure は `ThreadError` に集約
+
+## Backend Feasibility Spikes
+
+### Spike A: Node backend (`extern "js"`)
+
+目的:
+
+- `worker_threads` + `SharedArrayBuffer` で `spawn/join/wait/notify` が契約どおり動くか
+
+確認項目:
+
+- `supports_blocking_wait_on_main_thread = false` を維持
+- `timeout_ns` -> `timeout_ms` 変換精度
+- worker crash を `ThreadError::HostFailure` に変換
+
+### Spike B: Native C backend (`extern "C"`)
+
+目的:
+
+- `pthread_*` + C atomics で契約実装可能か
+
+確認項目:
+
+- `spawn/join/detach` の lifecycle 一貫性
+- `MutexOps` を `pthread_mutex_t` 直接実装するか、`AtomicOps+wait/notify` で統一するか
+- error code の `ThreadError` への変換
+
+実装メモ（このリポジトリの現状）:
+
+- `src/threading_backend_native.mbt` + `src/threading_backend_native.c` でスパイク実装済み
+- `pthread_create/join/detach` による `ThreadOps` 実装
+- `stdatomic.h` ベースの `load/store/add/cmpxchg` 実装
+- `wait_i32` は `nanosleep` ポーリングによる最小実装（`not-equal/ok/timed-out`）
+- `mutex` は shared atomic cell (`0: unlocked / 1: locked`) を CAS で操作
+
+### Spike C: WASI Threads backend
+
+目的:
+
+- `wasi_thread_spawn` / `wasi_thread_start` との整合を検証
+
+確認項目:
+
+- `entry_id/start_arg` dispatch が `wasi_thread_start` で実現できるか
+- shared memory layout と 4-byte alignment 制約
+- host 実装差分（runtime ごとの差）をどこで吸収するか
+
+## Capability Baseline
+
+- Native:
+  - `supports_join = true`
+  - `supports_detach = true`
+  - `supports_wait_timeout = true`
+  - `supports_blocking_wait_on_main_thread = true`
+- Node worker_threads:
+  - `supports_join = true`
+  - `supports_detach = true`
+  - `supports_wait_timeout = true`
+  - `supports_blocking_wait_on_main_thread = false`
+- WASI threads (current assumption):
+  - `supports_join = false`（runtime 依存のため契約上は保守的に false）
+  - `supports_detach = true`
+  - `supports_wait_timeout = true`
+  - `supports_blocking_wait_on_main_thread = true`
+
+## Next Contract Additions (if needed)
+
+- `ThreadHandle` 導入（`ThreadId` だけで不足する場合）
+- cancellation token
+- condvar 相当 API（必要になった段階で）
+
+## References
+
+- WASI Threads proposal: https://github.com/WebAssembly/wasi-threads
+- WASI threads ABI (`wasi_thread_spawn` / `wasi_thread_start`): https://github.com/WebAssembly/wasi-threads/blob/main/wasi-threads.abi.md
+- WASI threads WIT (`wasi-thread-spawn`): https://github.com/WebAssembly/wasi-threads/blob/main/wasi-threads.wit.md
+- WebAssembly Threads overview: https://github.com/WebAssembly/threads/blob/main/proposals/threads/Overview.md
+- Node.js `worker_threads`: https://nodejs.org/api/worker_threads.html
+- MDN `Atomics.wait`: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Atomics/wait

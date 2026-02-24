@@ -1,3 +1,16 @@
 import {
+  "moonbitlang/async" @async,
+  "moonbitlang/async/cond_var" @async_cond_var,
+  "moonbitlang/async/semaphore" @async_semaphore,
   "moonbitlang/core/bench",
 }
+
+options(
+  link: { "native": { "cc-link-flags": "-lpthread" } },
+  "native-stub": [ "threading_backend_native.c" ],
+  targets: {
+    "threading_backend_native.mbt": [ "native" ],
+    "threading_backend_native_stub.mbt": [ "js", "wasm", "wasm-gc" ],
+    "threading_backend_native_test.mbt": [ "native" ],
+  },
+)
