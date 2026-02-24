@@ -84,6 +84,14 @@ thread/atomic backend とは別に、task 同期 API を高レイヤで提供す
 - `timeout_ns` -> `timeout_ms` 変換精度
 - worker crash を `ThreadError::HostFailure` に変換
 
+実装メモ（このリポジトリの現状）:
+
+- `src/threading_backend_node.mbt` で `multithread_platform_node_worker()` を提供
+- `node:worker_threads` を使った `spawn/join/detach` を実装
+- atomic memory は `SharedArrayBuffer + Int32Array + Atomics.*` で実装
+- `wait_i32` は main thread 制約を避けるため有限 timeout のポーリング実装
+- 非 js target 向けに `src/threading_backend_node_stub.mbt` を配置
+
 ### Spike B: Native C backend (`extern "C"`)
 
 目的:

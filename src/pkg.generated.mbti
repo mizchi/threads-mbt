@@ -27,6 +27,8 @@ pub fn multithread_platform(ThreadBackendKind, ThreadOps, AtomicOps, MutexOps, c
 
 pub fn multithread_platform_native_c() -> MultithreadPlatform
 
+pub fn multithread_platform_node_worker() -> MultithreadPlatform
+
 pub fn multithread_platform_unsupported(backend_kind? : ThreadBackendKind) -> MultithreadPlatform
 
 pub fn mutex_ops_unsupported() -> MutexOps
