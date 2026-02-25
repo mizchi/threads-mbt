@@ -21,6 +21,7 @@ MoonBit 本体が直接マルチスレッド機能を持たない前提で、次
 - `PlatformCapabilities`: backend ごとの差分（`supports_join` など）を明示
 - `MultithreadPlatform`: backend 実体の束ね
 - `SpawnSpec`: `entry_id` + `start_arg` + options
+- `RegisteredEntry`: compile-time static registry (`entry_id` の安全な別名)
 - `SharedMemory`: memory boundary とサイズ制約を明示
 - `AtomicI32Ref`: `SharedMemory + offset` で参照先を明示し 4 byte align を必須化
 - `thread_join` / `atomic_wait_i32`: capability 事前チェック付きの安全エントリ
@@ -70,6 +71,17 @@ thread/atomic backend とは別に、task 同期 API を高レイヤで提供す
 - `thread_join` は `capabilities.supports_join` を先に検証
 - `atomic_wait_i32` は caller context（main/worker）と timeout 対応可否を先に検証
 - `spawn` failure は `ThreadError` に集約
+- `threads_spawn_registered(...)` 系を user-facing の既定経路とし、直接 `entry_id` 指定は上級用途に残す
+
+## Security Policy (JS Backends)
+
+- `node_worker` / `web_worker` では、runtime での dispatch source 注入をサポートしない。
+- `eval` / `new Function` で entry dispatch を動的登録する方式は採用しない。
+- entry 拡張が必要な場合は、以下のいずれかで対応する:
+  - compile-time に生成された static entry table
+  - backend 側に事前登録された ID ベース dispatch
+
+この方針は `scripts/check_no_dynamic_eval.sh` で継続的に検証する。
 
 ## Backend Feasibility Spikes
 

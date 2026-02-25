@@ -79,3 +79,10 @@
 - [x] node で同ケースを実行して比較を出す
 - [x] wasi で同ケースを実行して比較を出す
 - [x] 初回比較レポート（所感 + 次アクション）を docs に残す
+
+## Security / Next Design
+
+- [x] `eval` / `new Function` ベースの runtime dispatch 注入を採用しない方針を明文化する
+- [x] 動的 dispatch 注入の混入を検出するガード (`scripts/check_no_dynamic_eval.sh`) を追加する
+- [x] runtime source 注入なしで entry を拡張できる static registry 方式を設計する
+- [x] static registry 方式を `native / node / web_worker / wasi` で共通 API に反映する

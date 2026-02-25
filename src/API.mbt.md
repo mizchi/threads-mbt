@@ -53,6 +53,34 @@ async test {
 }
 ```
 
+## threads_spawn_join_registered
+
+Use static registry entries instead of raw `entry_id`.
+
+```mbt check
+///|
+async test {
+  let threads = multithread_platform(
+    backend_web_worker(),
+    thread_ops(
+      fn(spec : SpawnSpec) { Ok(spec.entry_id) },
+      fn(_thread_id : ThreadId) {
+        Err(thread_error_host_failure("thread.join should not be used"))
+      },
+      fn(_thread_id : ThreadId) { Ok(Some(42)) },
+      fn(_thread_id : ThreadId) { Ok(()) },
+      fn() { 0 },
+    ),
+    atomic_ops_unsupported(),
+    mutex_ops_unsupported(),
+  )
+  inspect(
+    threads_spawn_join_registered(threads, registered_entry_increment(), 41),
+    content="Ok(42)",
+  )
+}
+```
+
 ## threads_spawn_join_blocking
 
 Use blocking join path in sync-only contexts (for example, wasm exports).

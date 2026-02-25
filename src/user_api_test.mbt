@@ -99,3 +99,48 @@ test "shared_start_arg encode validates input range" {
     _ => assert_true(false)
   }
 }
+
+///|
+test "threads_spawn_registered maps entry via static registry" {
+  let threads = multithread_platform(
+    backend_native(),
+    thread_ops(
+      fn(spec : SpawnSpec) { Ok(spec.entry_id) },
+      fn(_thread_id : ThreadId) { Ok(0) },
+      fn(_thread_id : ThreadId) { Ok(None) },
+      fn(_thread_id : ThreadId) { Ok(()) },
+      fn() { 0 },
+    ),
+    atomic_ops_unsupported(),
+    mutex_ops_unsupported(),
+  )
+
+  match threads_spawn_registered(threads, registered_entry_double(), 7) {
+    Ok(thread_id) => assert_eq(thread_id, 2)
+    Err(_) => assert_true(false)
+  }
+}
+
+///|
+async test "threads_spawn_join_registered uses portable join flow" {
+  let threads = multithread_platform(
+    backend_web_worker(),
+    thread_ops(
+      fn(spec : SpawnSpec) { Ok(spec.entry_id) },
+      fn(_thread_id : ThreadId) {
+        Err(thread_error_host_failure("thread.join should not be used"))
+      },
+      fn(_thread_id : ThreadId) { Ok(Some(42)) },
+      fn(_thread_id : ThreadId) { Ok(()) },
+      fn() { 0 },
+    ),
+    atomic_ops_unsupported(),
+    mutex_ops_unsupported(),
+  )
+
+  match
+    threads_spawn_join_registered(threads, registered_entry_increment(), 41) {
+    Ok(value) => assert_eq(value, 42)
+    Err(_) => assert_true(false)
+  }
+}

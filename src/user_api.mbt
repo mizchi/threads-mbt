@@ -43,6 +43,16 @@ pub fn threads_spawn(
 }
 
 ///|
+pub fn threads_spawn_registered(
+  threads : Threads,
+  entry : RegisteredEntry,
+  start_arg : StartArg,
+  options? : SpawnOptions = spawn_options(),
+) -> Result[ThreadId, ThreadError] {
+  (threads.thread.spawn)(spawn_spec_registered(entry, start_arg, options~))
+}
+
+///|
 pub async fn threads_join(
   threads : Threads,
   thread_id : ThreadId,
@@ -83,6 +93,21 @@ pub async fn threads_spawn_join(
 }
 
 ///|
+pub async fn threads_spawn_join_registered(
+  threads : Threads,
+  entry : RegisteredEntry,
+  start_arg : StartArg,
+  options? : SpawnOptions = spawn_options(),
+  poll_interval_ms? : Int = 1,
+) -> Result[Int, ThreadError] {
+  thread_spawn_join_portable(
+    threads,
+    spawn_spec_registered(entry, start_arg, options~),
+    poll_interval_ms~,
+  )
+}
+
+///|
 pub fn threads_spawn_join_blocking(
   threads : Threads,
   entry_id : EntryId,
@@ -90,6 +115,19 @@ pub fn threads_spawn_join_blocking(
   options? : SpawnOptions = spawn_options(),
 ) -> Result[Int, ThreadError] {
   match threads_spawn(threads, entry_id, start_arg, options~) {
+    Ok(thread_id) => threads_join_blocking(threads, thread_id)
+    Err(err) => Err(err)
+  }
+}
+
+///|
+pub fn threads_spawn_join_registered_blocking(
+  threads : Threads,
+  entry : RegisteredEntry,
+  start_arg : StartArg,
+  options? : SpawnOptions = spawn_options(),
+) -> Result[Int, ThreadError] {
+  match threads_spawn_registered(threads, entry, start_arg, options~) {
     Ok(thread_id) => threads_join_blocking(threads, thread_id)
     Err(err) => Err(err)
   }

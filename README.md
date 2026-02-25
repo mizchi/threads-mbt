@@ -25,6 +25,8 @@ under one contract, and run comparable benchmark workloads across backends.
   - Sync-only `threads_join_blocking(...)` / `threads_spawn_join_blocking(...)`
 - User-facing setup API:
   - `threads_auto()` / `threads_for_backend(...)` / `threads_spawn(...)`
+  - `threads_spawn_registered(...)`
+  - `registered_entry_*()` / `registered_entry_to_id(...)`
 - Advanced helpers (backend development/testing):
   - `multithread_platform_auto()`
   - `thread_join(...)` / `thread_join_async(...)`
@@ -52,6 +54,8 @@ under one contract, and run comparable benchmark workloads across backends.
   - `atomic.wait_i32(..., timeout_ns=None)` is not supported (`Unsupported`)
   - `supports_blocking_wait_on_main_thread = false`
   - `atomic_wait_i32(..., caller_context=CallerMainThread)` is rejected by the contract layer
+  - Dynamic dispatch-source injection is intentionally unsupported
+    (no `eval` / `new Function`-based runtime entry registration)
 - Browser web worker constraints:
   - Requires `Worker` / `SharedArrayBuffer` / `Atomics`
   - Returns `Unsupported` if runtime requirements are missing
@@ -77,9 +81,13 @@ For application code, prefer this subset:
 
 - `threads_auto()`
 - `threads_spawn(...)`
+- `threads_spawn_registered(...)`
 - `threads_join(...)`
 - `threads_spawn_join(...)`
+- `threads_spawn_join_registered(...)`
 - `threads_join_blocking(...)` / `threads_spawn_join_blocking(...)` (for sync-only contexts like wasm exports)
+- `threads_spawn_join_registered_blocking(...)`
+- `registered_entry_increment()` / `registered_entry_shared_counter_add()`
 - `shared_start_arg_encode(...)` (for packed `entry_id=10/11` style arguments)
 
 Low-level contract APIs (`multithread_platform*`, `thread_ops`, `atomic_wait_i32`, etc.)

@@ -22,7 +22,11 @@ pub async fn run_shared_counter_example(
   let start_arg = @threads.shared_start_arg_encode(memory_id, loops_per_thread).unwrap()
   let thread_ids = Array::new(capacity=threads)
   for _ in 0..<threads {
-    let thread_id = @threads.threads_spawn(mt, 10, start_arg).unwrap()
+    let thread_id = @threads.threads_spawn_registered(
+      mt,
+      @threads.registered_entry_shared_counter_add(),
+      start_arg,
+    ).unwrap()
     thread_ids.push(thread_id)
   }
 

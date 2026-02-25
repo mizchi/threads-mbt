@@ -16,7 +16,12 @@ fn main {
       "async_basic backend=" +
       @threads.threads_backend_kind(threads).to_string(),
     )
-    match @threads.threads_spawn_join(threads, 1, 41) {
+    match
+      @threads.threads_spawn_join_registered(
+        threads,
+        @threads.registered_entry_increment(),
+        41,
+      ) {
       Ok(value) => println("async_basic result=" + value.to_string())
       Err(err) => print_thread_error("spawn/join: ", err)
     }

@@ -23,6 +23,38 @@ test "spawn_spec has sane defaults" {
 }
 
 ///|
+test "registered entry mapping is stable" {
+  assert_eq(registered_entry_to_id(registered_entry_passthrough()), 0)
+  assert_eq(registered_entry_to_id(registered_entry_increment()), 1)
+  assert_eq(registered_entry_to_id(registered_entry_double()), 2)
+  assert_eq(registered_entry_to_id(registered_entry_shared_counter_add()), 10)
+  assert_eq(registered_entry_to_id(registered_entry_shared_counter_mutex()), 11)
+
+  assert_eq(
+    registered_entry_from_id(0).unwrap(),
+    registered_entry_passthrough(),
+  )
+  assert_eq(registered_entry_from_id(1).unwrap(), registered_entry_increment())
+  assert_eq(registered_entry_from_id(2).unwrap(), registered_entry_double())
+  assert_eq(
+    registered_entry_from_id(10).unwrap(),
+    registered_entry_shared_counter_add(),
+  )
+  assert_eq(
+    registered_entry_from_id(11).unwrap(),
+    registered_entry_shared_counter_mutex(),
+  )
+  assert_true(registered_entry_from_id(999) is None)
+}
+
+///|
+test "spawn_spec_registered encodes mapped entry id" {
+  let spec = spawn_spec_registered(registered_entry_increment(), 41)
+  assert_eq(spec.entry_id, 1)
+  assert_eq(spec.start_arg, 41)
+}
+
+///|
 test "unsupported platform returns Unsupported errors" {
   let platform = multithread_platform_unsupported(
     backend_kind=backend_node_worker(),

@@ -121,12 +121,78 @@ pub struct SpawnSpec {
 }
 
 ///|
+pub enum RegisteredEntry {
+  EntryPassthrough
+  EntryIncrement
+  EntryDouble
+  EntrySharedCounterAdd
+  EntrySharedCounterMutex
+} derive(Show, Eq)
+
+///|
+pub fn registered_entry_passthrough() -> RegisteredEntry {
+  EntryPassthrough
+}
+
+///|
+pub fn registered_entry_increment() -> RegisteredEntry {
+  EntryIncrement
+}
+
+///|
+pub fn registered_entry_double() -> RegisteredEntry {
+  EntryDouble
+}
+
+///|
+pub fn registered_entry_shared_counter_add() -> RegisteredEntry {
+  EntrySharedCounterAdd
+}
+
+///|
+pub fn registered_entry_shared_counter_mutex() -> RegisteredEntry {
+  EntrySharedCounterMutex
+}
+
+///|
+pub fn registered_entry_to_id(entry : RegisteredEntry) -> EntryId {
+  match entry {
+    EntryPassthrough => 0
+    EntryIncrement => 1
+    EntryDouble => 2
+    EntrySharedCounterAdd => 10
+    EntrySharedCounterMutex => 11
+  }
+}
+
+///|
+pub fn registered_entry_from_id(entry_id : EntryId) -> RegisteredEntry? {
+  match entry_id {
+    0 => Some(EntryPassthrough)
+    1 => Some(EntryIncrement)
+    2 => Some(EntryDouble)
+    10 => Some(EntrySharedCounterAdd)
+    11 => Some(EntrySharedCounterMutex)
+    _ => None
+  }
+}
+
+///|
 pub fn spawn_spec(
   entry_id : EntryId,
   start_arg : StartArg,
   options? : SpawnOptions = spawn_options(),
 ) -> SpawnSpec {
   { entry_id, start_arg, options }
+}
+
+///|
+pub fn spawn_spec_registered(
+  entry : RegisteredEntry,
+  start_arg : StartArg,
+  options? : SpawnOptions = spawn_options(),
+) -> SpawnSpec {
+  spawn_spec(registered_entry_to_id(entry), start_arg, options~)
 }
 
 ///|

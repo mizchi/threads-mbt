@@ -16,7 +16,11 @@ pub fn wasi_thread_start(tid : Int, start_arg : Int) -> Unit {
 ///|
 pub fn wasi_example_spawn_join() -> Int {
   let threads = @threads.threads_auto()
-  @threads.threads_spawn_join_blocking(threads, 1, 41).unwrap()
+  @threads.threads_spawn_join_registered_blocking(
+    threads,
+    @threads.registered_entry_increment(),
+    41,
+  ).unwrap()
 }
 
 ///|

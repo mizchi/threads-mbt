@@ -29,10 +29,15 @@ Low-level backend contract APIs remain intentionally exposed for backend work.
 - `threads_for_backend(...)`
 - `threads_backend_kind(...)`
 - `threads_spawn(...)`
+- `threads_spawn_registered(...)`
 - `threads_join(...)`
 - `threads_spawn_join(...)`
+- `threads_spawn_join_registered(...)`
 - `threads_join_blocking(...)`
 - `threads_spawn_join_blocking(...)`
+- `threads_spawn_join_registered_blocking(...)`
+- `registered_entry_*()`
+- `registered_entry_to_id(...)`
 - `shared_start_arg_encode(...)`
 - `shared_start_arg_decode(...)`
 
@@ -41,6 +46,8 @@ Low-level backend contract APIs remain intentionally exposed for backend work.
 - Application code should prefer `threads_*` aliases.
 - Contract-level APIs (`multithread_platform*`, `thread_ops`, `atomic_wait_i32`, etc.)
   are treated as advanced APIs for backend development and tests.
+- Dynamic runtime dispatch-source injection is out of scope for public API
+  (security policy: no `eval` / `new Function` based entry registration).
 
 ### Examples alignment
 

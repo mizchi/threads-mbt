@@ -49,6 +49,20 @@ pub fn node_worker_capabilities() -> PlatformCapabilities
 
 pub fn platform_capabilities(supports_join? : Bool, supports_detach? : Bool, supports_wait_timeout? : Bool, supports_blocking_wait_on_main_thread? : Bool) -> PlatformCapabilities
 
+pub fn registered_entry_double() -> RegisteredEntry
+
+pub fn registered_entry_from_id(Int) -> RegisteredEntry?
+
+pub fn registered_entry_increment() -> RegisteredEntry
+
+pub fn registered_entry_passthrough() -> RegisteredEntry
+
+pub fn registered_entry_shared_counter_add() -> RegisteredEntry
+
+pub fn registered_entry_shared_counter_mutex() -> RegisteredEntry
+
+pub fn registered_entry_to_id(RegisteredEntry) -> Int
+
 pub fn shared_memory(Int, Int) -> Result[SharedMemory, ThreadError]
 
 pub fn shared_start_arg_decode(Int) -> SharedStartArgDecoded
@@ -58,6 +72,8 @@ pub fn shared_start_arg_encode(Int, Int) -> Result[Int, ThreadError]
 pub fn spawn_options(detached? : Bool, stack_size? : Int, name? : String) -> SpawnOptions
 
 pub fn spawn_spec(Int, Int, options? : SpawnOptions) -> SpawnSpec
+
+pub fn spawn_spec_registered(RegisteredEntry, Int, options? : SpawnOptions) -> SpawnSpec
 
 pub fn task_cond() -> @cond_var.Cond
 
@@ -110,6 +126,12 @@ pub fn threads_spawn(MultithreadPlatform, Int, Int, options? : SpawnOptions) -> 
 pub async fn threads_spawn_join(MultithreadPlatform, Int, Int, options? : SpawnOptions, poll_interval_ms? : Int) -> Result[Int, ThreadError]
 
 pub fn threads_spawn_join_blocking(MultithreadPlatform, Int, Int, options? : SpawnOptions) -> Result[Int, ThreadError]
+
+pub async fn threads_spawn_join_registered(MultithreadPlatform, RegisteredEntry, Int, options? : SpawnOptions, poll_interval_ms? : Int) -> Result[Int, ThreadError]
+
+pub fn threads_spawn_join_registered_blocking(MultithreadPlatform, RegisteredEntry, Int, options? : SpawnOptions) -> Result[Int, ThreadError]
+
+pub fn threads_spawn_registered(MultithreadPlatform, RegisteredEntry, Int, options? : SpawnOptions) -> Result[Int, ThreadError]
 
 pub fn wait_caller_main_thread() -> WaitCallerContext
 
@@ -168,6 +190,16 @@ pub struct PlatformCapabilities {
   supports_wait_timeout : Bool
   supports_blocking_wait_on_main_thread : Bool
 }
+
+pub enum RegisteredEntry {
+  EntryPassthrough
+  EntryIncrement
+  EntryDouble
+  EntrySharedCounterAdd
+  EntrySharedCounterMutex
+}
+pub impl Eq for RegisteredEntry
+pub impl Show for RegisteredEntry
 
 pub struct SharedMemory {
   memory_id : Int

@@ -14,6 +14,10 @@ fmt:
 check:
     moon check --deny-warn --target {{target}}
 
+# Guard against dynamic code-eval based dispatch injection
+check-no-dynamic-eval:
+    ./scripts/check_no_dynamic_eval.sh
+
 # Run tests
 test:
     moon test --target {{target}}
@@ -35,7 +39,7 @@ clean:
     moon clean
 
 # Pre-release check
-release-check: fmt info check test
+release-check: fmt info check-no-dynamic-eval check test
 
 # Pre-release check on all supported targets
 release-check-all:

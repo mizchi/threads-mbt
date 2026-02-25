@@ -25,6 +25,8 @@ MoonBit のマルチスレッド抽象レイヤ実験リポジトリです。
   - 同期限定 `threads_join_blocking(...)` / `threads_spawn_join_blocking(...)`
 - user-facing setup API:
   - `threads_auto()` / `threads_for_backend(...)` / `threads_spawn(...)`
+  - `threads_spawn_registered(...)`
+  - `registered_entry_*()` / `registered_entry_to_id(...)`
 - 上級者向け補助 API（backend 実装・テスト用途）:
   - `multithread_platform_auto()`
   - `thread_join(...)` / `thread_join_async(...)`
@@ -52,6 +54,8 @@ MoonBit のマルチスレッド抽象レイヤ実験リポジトリです。
   - `atomic.wait_i32(..., timeout_ns=None)` は未対応（`Unsupported`）
   - `supports_blocking_wait_on_main_thread = false`
   - `atomic_wait_i32(..., caller_context=CallerMainThread)` は契約レイヤで拒否される
+  - 動的な dispatch source 注入は非対応（`eval` / `new Function` ベースの
+    runtime entry 登録を意図的に禁止）
 - browser web worker の制約:
   - `Worker` / `SharedArrayBuffer` / `Atomics` が必須
   - 実行環境が要件を満たさない場合は `Unsupported` を返す
@@ -77,9 +81,13 @@ MoonBit のマルチスレッド抽象レイヤ実験リポジトリです。
 
 - `threads_auto()`
 - `threads_spawn(...)`
+- `threads_spawn_registered(...)`
 - `threads_join(...)`
 - `threads_spawn_join(...)`
+- `threads_spawn_join_registered(...)`
 - `threads_join_blocking(...)` / `threads_spawn_join_blocking(...)`（wasm export など同期限定文脈向け）
+- `threads_spawn_join_registered_blocking(...)`
+- `registered_entry_increment()` / `registered_entry_shared_counter_add()`
 - `shared_start_arg_encode(...)`（`entry_id=10/11` 系の packed 引数用）
 
 低レイヤ契約 API（`multithread_platform*`, `thread_ops`, `atomic_wait_i32` など）は、

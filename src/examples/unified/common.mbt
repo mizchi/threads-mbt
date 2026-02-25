@@ -14,7 +14,12 @@ pub async fn run_unified_basic_auto() -> Unit {
   println(
     "unified backend=" + @threads.threads_backend_kind(threads).to_string(),
   )
-  match @threads.threads_spawn_join(threads, 1, 41) {
+  match
+    @threads.threads_spawn_join_registered(
+      threads,
+      @threads.registered_entry_increment(),
+      41,
+    ) {
     Ok(value) => println("unified result=" + value.to_string())
     Err(err) => print_thread_error("spawn/join: ", err)
   }
