@@ -285,22 +285,22 @@ fn spawn_wait_scenario_once(
 
 ///|
 pub fn wasi_thread_start(tid : Int, start_arg : Int) -> Unit {
-  @lib.wasi_thread_start_bind(tid, start_arg)
-  let current_tid = @lib.wasi_current_thread_id()
-  if current_tid <= 0 {
-    let _ = trap_unreachable_i32()
-    ()
-  } else {
-    let _ = raw_atomic_store_i32(shared_tid_ptr(), current_tid)
-    let delta = run_entry(
-      @lib.wasi_thread_start_decode_entry_id(start_arg),
-      @lib.wasi_thread_start_decode_start_arg(start_arg),
-    )
-    @lib.wasi_thread_complete(start_arg, delta)
-    let _ = raw_atomic_add_i32(shared_counter_ptr(), delta)
-    let _ = raw_atomic_notify(shared_counter_ptr(), 65_535)
-    ()
-  }
+  let delta = @lib.wasi_thread_start_dispatch_i32(tid, start_arg, fn(
+    entry_id : Int,
+    decoded_start_arg : Int,
+  ) {
+    let current_tid = @lib.wasi_current_thread_id()
+    if current_tid <= 0 {
+      let _ = trap_unreachable_i32()
+      0
+    } else {
+      let _ = raw_atomic_store_i32(shared_tid_ptr(), current_tid)
+      run_entry(entry_id, decoded_start_arg)
+    }
+  })
+  let _ = raw_atomic_add_i32(shared_counter_ptr(), delta)
+  let _ = raw_atomic_notify(shared_counter_ptr(), 65_535)
+  ()
 }
 
 ///|

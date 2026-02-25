@@ -176,70 +176,74 @@ fn wait_gate_open() -> Unit {
 
 ///|
 pub fn wasi_thread_start(tid : Int, start_arg : Int) -> Unit {
-  @lib.wasi_thread_start_bind(tid, start_arg)
-  let bound_tid = @lib.wasi_current_thread_id()
-  if bound_tid <= 0 {
-    let _ = trap_unreachable_i32()
-    ()
-  } else {
-    let _ = raw_atomic_store_i32(shared_slot0_tid_ptr(), bound_tid)
-
-    let decoded_entry_id = @lib.wasi_thread_start_decode_entry_id(start_arg)
-    let decoded_start_arg = @lib.wasi_thread_start_decode_start_arg(start_arg)
-
-    if decoded_entry_id == 1 {
-      let _ = raw_atomic_store_i32(shared_decode_entry1_ptr(), decoded_entry_id)
-      let _ = raw_atomic_store_i32(
-        shared_decode_start1_ptr(),
-        decoded_start_arg,
-      )
+  let delta = @lib.wasi_thread_start_dispatch_i32(tid, start_arg, fn(
+    decoded_entry_id : Int,
+    decoded_start_arg : Int,
+  ) {
+    let bound_tid = @lib.wasi_current_thread_id()
+    if bound_tid <= 0 {
+      let _ = trap_unreachable_i32()
+      0
     } else {
-      ()
-    }
+      let _ = raw_atomic_store_i32(shared_slot0_tid_ptr(), bound_tid)
 
-    if decoded_entry_id == 2 {
-      let _ = raw_atomic_store_i32(shared_decode_entry2_ptr(), decoded_entry_id)
-      let _ = raw_atomic_store_i32(
-        shared_decode_start2_ptr(),
-        decoded_start_arg,
-      )
-    } else {
-      ()
-    }
+      if decoded_entry_id == 1 {
+        let _ = raw_atomic_store_i32(
+          shared_decode_entry1_ptr(),
+          decoded_entry_id,
+        )
+        let _ = raw_atomic_store_i32(
+          shared_decode_start1_ptr(),
+          decoded_start_arg,
+        )
+      } else {
+        ()
+      }
 
-    match decoded_entry_id {
-      90 => {
-        let _ = raw_atomic_store_i32(shared_ready_a_ptr(), 1)
-        let _ = raw_atomic_notify(shared_ready_a_ptr(), 65_535)
-        wait_gate_open()
+      if decoded_entry_id == 2 {
         let _ = raw_atomic_store_i32(
-          shared_tls_a_ptr(),
-          @lib.wasi_current_thread_id(),
+          shared_decode_entry2_ptr(),
+          decoded_entry_id,
         )
-        let _ = raw_atomic_add_i32(shared_done_ptr(), 1)
-        let _ = raw_atomic_notify(shared_done_ptr(), 65_535)
+        let _ = raw_atomic_store_i32(
+          shared_decode_start2_ptr(),
+          decoded_start_arg,
+        )
+      } else {
         ()
       }
-      91 => {
-        let _ = raw_atomic_store_i32(
-          shared_tls_b_ptr(),
-          @lib.wasi_current_thread_id(),
-        )
-        let _ = raw_atomic_store_i32(shared_gate_ptr(), 1)
-        let _ = raw_atomic_notify(shared_gate_ptr(), 65_535)
-        let _ = raw_atomic_add_i32(shared_done_ptr(), 1)
-        let _ = raw_atomic_notify(shared_done_ptr(), 65_535)
-        ()
-      }
-      _ => {
-        let delta = run_entry(decoded_entry_id, decoded_start_arg)
-        @lib.wasi_thread_complete(start_arg, delta)
-        let _ = raw_atomic_add_i32(shared_slot0_counter_ptr(), delta)
-        let _ = raw_atomic_notify(shared_slot0_counter_ptr(), 65_535)
-        ()
+
+      match decoded_entry_id {
+        90 => {
+          let _ = raw_atomic_store_i32(shared_ready_a_ptr(), 1)
+          let _ = raw_atomic_notify(shared_ready_a_ptr(), 65_535)
+          wait_gate_open()
+          let _ = raw_atomic_store_i32(
+            shared_tls_a_ptr(),
+            @lib.wasi_current_thread_id(),
+          )
+          let _ = raw_atomic_add_i32(shared_done_ptr(), 1)
+          let _ = raw_atomic_notify(shared_done_ptr(), 65_535)
+          0
+        }
+        91 => {
+          let _ = raw_atomic_store_i32(
+            shared_tls_b_ptr(),
+            @lib.wasi_current_thread_id(),
+          )
+          let _ = raw_atomic_store_i32(shared_gate_ptr(), 1)
+          let _ = raw_atomic_notify(shared_gate_ptr(), 65_535)
+          let _ = raw_atomic_add_i32(shared_done_ptr(), 1)
+          let _ = raw_atomic_notify(shared_done_ptr(), 65_535)
+          0
+        }
+        _ => run_entry(decoded_entry_id, decoded_start_arg)
       }
     }
-  }
+  })
+  let _ = raw_atomic_add_i32(shared_slot0_counter_ptr(), delta)
+  let _ = raw_atomic_notify(shared_slot0_counter_ptr(), 65_535)
+  ()
 }
 
 ///|

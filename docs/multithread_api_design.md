@@ -157,7 +157,9 @@ thread/atomic backend とは別に、task 同期 API を高レイヤで提供す
 - `wasi_thread_start_bind(tid, start_arg)` で worker 文脈を bind し、
   `current_thread_id` から `tid` を取得可能
   （runtime metadata page 上の atomic cell による best-effort 実装）
-- worker は終了時に `wasi_thread_complete(start_arg, result)` を呼び、
+- worker 側は `wasi_thread_start_dispatch_i32(tid, start_arg, dispatch)` を使うと
+  `bind + decode + complete` を一括実行でき、`join` publish 漏れを防げる
+- 手動実装時は `wasi_thread_complete(start_arg, result)` を呼び、
   join waiter に結果を publish する
 - `wasi_thread_start_decode_entry_id/start_arg` で worker 側 dispatch payload を復元
 - `AtomicOps` は `extern "wasm"` の `i32.atomic.*` / `memory.atomic.*` で最小実装

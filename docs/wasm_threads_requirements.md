@@ -74,9 +74,11 @@ moon -q build src/threading_bench_wasm --target wasm
 - `thread.join`: 擬似 join 実装（shared metadata 上の state/result を wait/notify）
 - `thread.detach`: shared join state を consumed に更新
 - `current_thread_id`: best-effort（runtime meta page 上の atomic cell）
-- worker 側の `wasi_thread_start` では、終了時に
-  `@lib.wasi_thread_complete(start_arg, result)` を呼ぶ必要がある
-  （これを呼ばないと `thread.join` は完了しない）
+- worker 側の `wasi_thread_start` では
+  `@lib.wasi_thread_start_dispatch_i32(tid, start_arg, dispatch)` の利用を推奨
+  （内部で `bind + decode + complete` を実行し、`thread.join` の publish を漏らさない）
+- 独自に dispatch する場合は、終了時に
+  `@lib.wasi_thread_complete(start_arg, result)` を必ず呼ぶ必要がある
 
 shared memory layout（WASI backend）:
 

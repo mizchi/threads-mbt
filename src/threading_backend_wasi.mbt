@@ -420,6 +420,20 @@ pub fn wasi_thread_start_decode_start_arg(encoded_start_arg : Int) -> Int {
 }
 
 ///|
+pub fn wasi_thread_start_dispatch_i32(
+  tid : ThreadId,
+  encoded_start_arg : Int,
+  dispatch : (EntryId, StartArg) -> Int,
+) -> Int {
+  wasi_thread_start_bind(tid, encoded_start_arg)
+  let entry_id = wasi_thread_start_decode_entry_id(encoded_start_arg)
+  let start_arg = wasi_thread_start_decode_start_arg(encoded_start_arg)
+  let result = dispatch(entry_id, start_arg)
+  wasi_thread_complete(encoded_start_arg, result)
+  result
+}
+
+///|
 pub fn wasi_current_thread_id() -> Int {
   if wasi_memory_size_pages() >= wasi_runtime_meta_page() + 1 {
     wasi_atomic_load_i32_raw(wasi_current_tid_ptr())
