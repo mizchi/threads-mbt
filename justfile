@@ -53,3 +53,11 @@ experimental-wasi-backend-probe:
 # Run WASI integration tests (requires wasmtime + wasm-tools)
 test-wasi:
     ./scripts/run_wasi_tests.sh
+
+# Run threading benchmark on native/js/wasi and save JSON result
+bench-threading:
+    ./scripts/run_threading_bench.sh
+
+# Compare two benchmark result files (defaults to latest two)
+bench-threading-compare:
+    ./scripts/compare_threading_bench_results.sh

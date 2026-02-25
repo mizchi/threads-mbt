@@ -1,0 +1,19 @@
+import {
+  "mizchi/lib" @lib,
+}
+
+options(
+  "is-main": true,
+  link: {
+    "wasm": {
+      "exports": [ "wasi_thread_start", "wasi_bench_run_scenario" ],
+      "import-memory": { "module": "env", "name": "memory" },
+      "memory-limits": { "max": 512, "min": 67 },
+      "shared-memory": true,
+    },
+  },
+  targets: {
+    "main.mbt": [ "wasm" ],
+    "main_stub.mbt": [ "js", "native", "wasm-gc" ],
+  },
+)

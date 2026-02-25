@@ -1,0 +1,18 @@
+import {
+  "mizchi/lib" @lib,
+  "moonbitlang/core/env" @env,
+  "moonbitlang/core/strconv" @strconv,
+}
+
+options(
+  "is-main": true,
+  targets: {
+    "clock_js.mbt": [ "js" ],
+    "clock_native.mbt": [ "native" ],
+    "common.mbt": [ "js", "native" ],
+    "main_js.mbt": [ "js" ],
+    "main_native.mbt": [ "native" ],
+    "main_stub.mbt": [ "wasm-gc" ],
+    "main_wasm_noop.mbt": [ "wasm" ],
+  },
+)

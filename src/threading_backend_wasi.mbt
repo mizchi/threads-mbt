@@ -47,6 +47,16 @@ fn wasi_page_bytes() -> Int {
 }
 
 ///|
+fn wasi_runtime_meta_page() -> Int {
+  61
+}
+
+///|
+fn wasi_current_tid_ptr() -> Int {
+  wasi_runtime_meta_page() * wasi_page_bytes()
+}
+
+///|
 fn wasi_spawn_meta_page() -> Int {
   63
 }
@@ -57,14 +67,8 @@ fn wasi_spawn_meta_counter_ptr() -> Int {
 }
 
 ///|
-fn wasi_spawn_meta_current_tid_ptr() -> Int {
-  // Shared-cell fallback for `current_thread_id`; this is not strict TLS.
-  wasi_spawn_meta_counter_ptr() + 4
-}
-
-///|
 fn wasi_spawn_meta_data_ptr(slot : Int) -> Int {
-  wasi_spawn_meta_counter_ptr() + 8 + slot * 8
+  wasi_spawn_meta_counter_ptr() + 4 + slot * 8
 }
 
 ///|
@@ -74,7 +78,7 @@ fn wasi_spawn_meta_end_addr() -> Int {
 
 ///|
 fn wasi_spawn_meta_max_slots() -> Int {
-  (wasi_page_bytes() - 8) / 8
+  (wasi_page_bytes() - 4) / 8
 }
 
 ///|
@@ -83,18 +87,65 @@ fn has_wasi_spawn_meta_memory() -> Bool {
 }
 
 ///|
-fn wasi_slot_bytes() -> Int {
-  65_536
+fn wasi_allocator_meta_page() -> Int {
+  62
 }
 
 ///|
-fn wasi_base_pages() -> Int {
+fn wasi_allocator_meta_base_ptr() -> Int {
+  wasi_allocator_meta_page() * wasi_page_bytes()
+}
+
+///|
+fn wasi_allocator_lock_ptr() -> Int {
+  wasi_allocator_meta_base_ptr()
+}
+
+///|
+fn wasi_allocator_count_ptr() -> Int {
+  wasi_allocator_meta_base_ptr() + 4
+}
+
+///|
+fn wasi_allocator_next_free_page_ptr() -> Int {
+  wasi_allocator_meta_base_ptr() + 8
+}
+
+///|
+fn wasi_allocator_entry_ptr(index : Int) -> Int {
+  wasi_allocator_meta_base_ptr() + 16 + index * 16
+}
+
+///|
+fn wasi_allocator_max_entries() -> Int {
+  (wasi_page_bytes() - 16) / 16
+}
+
+///|
+fn wasi_allocator_meta_end_addr() -> Int {
+  (wasi_allocator_meta_page() + 1) * wasi_page_bytes()
+}
+
+///|
+fn wasi_allocator_first_data_page() -> Int {
   64
 }
 
 ///|
-fn wasi_max_memory_id() -> Int {
-  4_095
+fn wasi_lock_acquire(ptr : Int) -> Unit {
+  if wasi_atomic_compare_exchange_i32_raw(ptr, 0, 1) == 0 {
+    ()
+  } else {
+    let _ = wasi_atomic_wait_i32_raw(ptr, 1, -1L)
+    wasi_lock_acquire(ptr)
+  }
+}
+
+///|
+fn wasi_lock_release(ptr : Int) -> Unit {
+  let _ = wasi_atomic_store_i32_raw(ptr, 0)
+  let _ = wasi_atomic_notify_raw(ptr, 1)
+  ()
 }
 
 ///|
@@ -120,7 +171,7 @@ fn wasi_spawn_error(code : Int) -> ThreadError {
 
 ///|
 fn is_wasi_spawn_payload_ptr(encoded_start_arg : Int) -> Bool {
-  let payload_min = wasi_spawn_meta_counter_ptr() + 8
+  let payload_min = wasi_spawn_meta_counter_ptr() + 4
   let payload_max = wasi_spawn_meta_end_addr()
   encoded_start_arg >= payload_min &&
   encoded_start_arg + 8 <= payload_max &&
@@ -148,12 +199,22 @@ fn encode_wasi_spawn_spec(spec : SpawnSpec) -> Result[Int, ThreadError] {
 
 ///|
 pub fn wasi_thread_start_bind(tid : ThreadId, encoded_start_arg : Int) -> Unit {
-  if has_wasi_spawn_meta_memory() {
-    let _ = wasi_atomic_store_i32_raw(wasi_spawn_meta_current_tid_ptr(), tid)
-    let _ = encoded_start_arg
+  let required_pages = wasi_runtime_meta_page() + 1
+  let current_pages = wasi_memory_size_pages()
+  if current_pages < required_pages {
+    let _grown_from = wasi_memory_grow_pages(required_pages - current_pages)
+    ()
   } else {
     ()
   }
+  if wasi_memory_size_pages() >= required_pages {
+    let _stored = wasi_atomic_store_i32_raw(wasi_current_tid_ptr(), tid)
+    let _ = _stored
+    ()
+  } else {
+    ()
+  }
+  let _ = encoded_start_arg
 }
 
 ///|
@@ -178,8 +239,8 @@ pub fn wasi_thread_start_decode_start_arg(encoded_start_arg : Int) -> Int {
 
 ///|
 pub fn wasi_current_thread_id() -> Int {
-  if has_wasi_spawn_meta_memory() {
-    wasi_atomic_load_i32_raw(wasi_spawn_meta_current_tid_ptr())
+  if wasi_memory_size_pages() >= wasi_runtime_meta_page() + 1 {
+    wasi_atomic_load_i32_raw(wasi_current_tid_ptr())
   } else {
     0
   }
@@ -210,33 +271,121 @@ fn ensure_wasi_memory_capacity(
 }
 
 ///|
+fn ensure_wasi_allocator_initialized_locked() -> Unit {
+  if wasi_atomic_load_i32_raw(wasi_allocator_next_free_page_ptr()) == 0 {
+    let _ = wasi_atomic_store_i32_raw(
+      wasi_allocator_next_free_page_ptr(),
+      wasi_allocator_first_data_page(),
+    )
+    ()
+  } else {
+    ()
+  }
+}
+
+///|
+fn resolve_wasi_shared_base_locked(
+  memory : SharedMemory,
+  op_name : String,
+) -> Result[Int, ThreadError] {
+  ensure_wasi_allocator_initialized_locked()
+
+  let count = wasi_atomic_load_i32_raw(wasi_allocator_count_ptr())
+  let found_entry_ptr = loop 0 {
+    i =>
+      if i >= count {
+        break None
+      } else {
+        let entry_ptr = wasi_allocator_entry_ptr(i)
+        if wasi_atomic_load_i32_raw(entry_ptr) == memory.memory_id {
+          break Some(entry_ptr)
+        } else {
+          continue i + 1
+        }
+      }
+  }
+
+  match found_entry_ptr {
+    Some(entry_ptr) => {
+      let existing_byte_length = wasi_atomic_load_i32_raw(entry_ptr + 8)
+      if existing_byte_length != memory.byte_length {
+        Err(
+          InvalidArgument(
+            op_name + ": shared memory byte_length mismatch for memory_id",
+          ),
+        )
+      } else {
+        Ok(wasi_atomic_load_i32_raw(entry_ptr + 4) * wasi_page_bytes())
+      }
+    }
+    None =>
+      if count >= wasi_allocator_max_entries() {
+        Err(thread_error_resource_exhausted())
+      } else {
+        let page_count = ceil_div(memory.byte_length, wasi_page_bytes())
+        if page_count <= 0 {
+          Err(InvalidArgument(op_name + ": invalid shared memory page count"))
+        } else {
+          let base_page = wasi_atomic_load_i32_raw(
+            wasi_allocator_next_free_page_ptr(),
+          )
+          let end_page = base_page + page_count
+          if end_page <= base_page {
+            Err(InvalidArgument(op_name + ": shared memory page overflow"))
+          } else {
+            let end_addr = end_page * wasi_page_bytes()
+            match ensure_wasi_memory_capacity(end_addr, op_name) {
+              Ok(_) => {
+                let new_entry_ptr = wasi_allocator_entry_ptr(count)
+                let _ = wasi_atomic_store_i32_raw(
+                  new_entry_ptr,
+                  memory.memory_id,
+                )
+                let _ = wasi_atomic_store_i32_raw(new_entry_ptr + 4, base_page)
+                let _ = wasi_atomic_store_i32_raw(
+                  new_entry_ptr + 8,
+                  memory.byte_length,
+                )
+                let _ = wasi_atomic_store_i32_raw(
+                  new_entry_ptr + 12,
+                  page_count,
+                )
+                let _ = wasi_atomic_store_i32_raw(
+                  wasi_allocator_count_ptr(),
+                  count + 1,
+                )
+                let _ = wasi_atomic_store_i32_raw(
+                  wasi_allocator_next_free_page_ptr(),
+                  end_page,
+                )
+                Ok(base_page * wasi_page_bytes())
+              }
+              Err(err) => Err(err)
+            }
+          }
+        }
+      }
+  }
+}
+
+///|
 fn resolve_wasi_shared_base(
   memory : SharedMemory,
   op_name : String,
 ) -> Result[Int, ThreadError] {
-  if memory.memory_id > wasi_max_memory_id() {
-    Err(
-      InvalidArgument(
-        op_name + ": memory_id must be <= " + wasi_max_memory_id().to_string(),
-      ),
-    )
-  } else if memory.byte_length > wasi_slot_bytes() {
-    Err(
-      InvalidArgument(
-        op_name + ": shared memory byte_length exceeds wasi slot size",
-      ),
-    )
+  if memory.memory_id < 0 {
+    Err(InvalidArgument(op_name + ": memory_id must be >= 0"))
+  } else if memory.byte_length <= 0 {
+    Err(InvalidArgument(op_name + ": shared memory byte_length must be > 0"))
   } else {
-    let base_page = wasi_base_pages() + memory.memory_id
-    let base_addr = base_page * wasi_page_bytes()
-    let end_addr = base_addr + memory.byte_length
-    if end_addr < base_addr {
-      Err(InvalidArgument(op_name + ": shared memory address overflow"))
-    } else {
-      match ensure_wasi_memory_capacity(end_addr, op_name) {
-        Ok(_) => Ok(base_addr)
-        Err(err) => Err(err)
+    match ensure_wasi_memory_capacity(wasi_allocator_meta_end_addr(), op_name) {
+      Ok(_) => {
+        wasi_lock_acquire(wasi_allocator_lock_ptr())
+        let resolved = resolve_wasi_shared_base_locked(memory, op_name)
+        wasi_lock_release(wasi_allocator_lock_ptr())
+        resolved
       }
+      Err(err) => Err(err)
     }
   }
 }
@@ -293,13 +442,7 @@ fn thread_ops_wasi_threads() -> ThreadOps {
       Err(Unsupported("thread.join is not supported by wasi threads backend"))
     },
     detach: fn(_thread_id : ThreadId) { Ok(()) },
-    current_thread_id: fn() {
-      if has_wasi_spawn_meta_memory() {
-        wasi_atomic_load_i32_raw(wasi_spawn_meta_current_tid_ptr())
-      } else {
-        0
-      }
-    },
+    current_thread_id: fn() { wasi_current_thread_id() },
   }
 }
 

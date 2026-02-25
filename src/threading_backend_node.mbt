@@ -44,11 +44,42 @@ extern "js" fn atomics_node_bootstrap() -> Unit =
   #| const meta = new Int32Array(workerData.meta_buffer);
   #| const entryId = workerData.entry_id | 0;
   #| const startArg = workerData.start_arg | 0;
+  #| const packed = startArg >>> 0;
+  #| const memoryId = packed >>> 20;
+  #| const iterations = packed & ((1 << 20) - 1);
+  #| const sharedView = workerData.shared_buffer
+  #|   ? new Int32Array(workerData.shared_buffer)
+  #|   : null;
   #| let result = startArg;
   #| if (entryId === 1) {
   #|   result = startArg + 1;
   #| } else if (entryId === 2) {
   #|   result = startArg * 2;
+  #| } else if (entryId === 10 && sharedView) {
+  #|   for (let i = 0; i < iterations; i++) {
+  #|     Atomics.add(sharedView, 0, 1);
+  #|   }
+  #|   result = iterations;
+  #| } else if (entryId === 11 && sharedView) {
+  #|   for (let i = 0; i < iterations; i++) {
+  #|     while (true) {
+  #|       if (Atomics.compareExchange(sharedView, 1, 0, 1) === 0) {
+  #|         break;
+  #|       }
+  #|       try {
+  #|         Atomics.wait(sharedView, 1, 1, 1);
+  #|       } catch (_err) {
+  #|       }
+  #|     }
+  #|     const next = (Atomics.load(sharedView, 0) + 1) | 0;
+  #|     Atomics.store(sharedView, 0, next);
+  #|     Atomics.store(sharedView, 1, 0);
+  #|     try {
+  #|       Atomics.notify(sharedView, 1, 1);
+  #|     } catch (_err) {
+  #|     }
+  #|   }
+  #|   result = iterations;
   #| }
   #| Atomics.store(meta, 1, result | 0);
   #| Atomics.store(meta, 0, 1);
@@ -140,6 +171,17 @@ extern "js" fn atomics_node_bootstrap() -> Unit =
   #|       setError(ERR.UNSUPPORTED_RUNTIME);
   #|       return 0;
   #|     }
+  #|     let sharedBuffer = null;
+  #|     if (entryId === 10 || entryId === 11) {
+  #|       const packed = startArg >>> 0;
+  #|       const memoryId = packed >>> 20;
+  #|       const memory = state.memories.get(memoryId);
+  #|       if (!memory) {
+  #|         setError(ERR.INVALID_MEMORY_ID);
+  #|         return 0;
+  #|       }
+  #|       sharedBuffer = memory.buffer;
+  #|     }
   #|     let metaBuffer = null;
   #|     let worker = null;
   #|     try {
@@ -150,6 +192,7 @@ extern "js" fn atomics_node_bootstrap() -> Unit =
   #|           entry_id: entryId | 0,
   #|           start_arg: startArg | 0,
   #|           meta_buffer: metaBuffer,
+  #|           shared_buffer: sharedBuffer,
   #|         },
   #|       });
   #|     } catch (_err) {

@@ -19,6 +19,11 @@
 
 #define MAX_MEMORIES 64
 #define MAX_THREADS 256
+#define BENCH_SHARED_BYTES 64
+#define BENCH_COUNTER_OFFSET 0
+#define BENCH_MUTEX_OFFSET 4
+#define BENCH_STARTARG_MEMORY_SHIFT 20
+#define BENCH_STARTARG_ITER_MASK ((1u << BENCH_STARTARG_MEMORY_SHIFT) - 1u)
 
 typedef struct {
   int used;
@@ -47,9 +52,23 @@ static pthread_mutex_t g_memories_mu = PTHREAD_MUTEX_INITIALIZER;
 static thread_slot_t g_threads[MAX_THREADS];
 static pthread_mutex_t g_threads_mu = PTHREAD_MUTEX_INITIALIZER;
 
+uint64_t atomics_native_now_ms(void) {
+  struct timespec ts;
+  if (clock_gettime(CLOCK_MONOTONIC, &ts) != 0) {
+    return 0;
+  }
+  return ((uint64_t)ts.tv_sec * 1000u) + ((uint64_t)ts.tv_nsec / 1000000u);
+}
+
 static void set_error(int32_t code) {
   atomic_store_explicit(&g_last_error, code, memory_order_seq_cst);
 }
+
+static _Atomic int32_t* resolve_cell(
+  int32_t memory_id,
+  int32_t byte_length,
+  int32_t offset
+);
 
 void atomics_native_error_clear(void) {
   set_error(0);
@@ -60,6 +79,9 @@ int32_t atomics_native_error_code(void) {
 }
 
 static int32_t run_entry(int32_t entry_id, int32_t start_arg) {
+  uint32_t packed = (uint32_t)start_arg;
+  int32_t memory_id = (int32_t)(packed >> BENCH_STARTARG_MEMORY_SHIFT);
+  int32_t iterations = (int32_t)(packed & BENCH_STARTARG_ITER_MASK);
   switch (entry_id) {
     case 0:
       return start_arg;
@@ -67,6 +89,58 @@ static int32_t run_entry(int32_t entry_id, int32_t start_arg) {
       return start_arg + 1;
     case 2:
       return start_arg * 2;
+    case 10: {
+      _Atomic int32_t* counter = resolve_cell(
+        memory_id,
+        BENCH_SHARED_BYTES,
+        BENCH_COUNTER_OFFSET
+      );
+      if (counter == NULL) {
+        return 0;
+      }
+      for (int32_t i = 0; i < iterations; i++) {
+        atomic_fetch_add_explicit(counter, 1, memory_order_seq_cst);
+      }
+      return iterations;
+    }
+    case 11: {
+      _Atomic int32_t* counter = resolve_cell(
+        memory_id,
+        BENCH_SHARED_BYTES,
+        BENCH_COUNTER_OFFSET
+      );
+      _Atomic int32_t* mutex = resolve_cell(
+        memory_id,
+        BENCH_SHARED_BYTES,
+        BENCH_MUTEX_OFFSET
+      );
+      if (counter == NULL || mutex == NULL) {
+        return 0;
+      }
+      struct timespec req;
+      req.tv_sec = 0;
+      req.tv_nsec = 1000000; /* 1ms */
+      for (int32_t i = 0; i < iterations; i++) {
+        while (1) {
+          int32_t expect = 0;
+          if (atomic_compare_exchange_strong_explicit(
+            mutex,
+            &expect,
+            1,
+            memory_order_seq_cst,
+            memory_order_seq_cst
+          )) {
+            break;
+          }
+          while (nanosleep(&req, &req) == -1 && errno == EINTR) {
+          }
+        }
+        int32_t current = atomic_load_explicit(counter, memory_order_seq_cst);
+        atomic_store_explicit(counter, current + 1, memory_order_seq_cst);
+        atomic_store_explicit(mutex, 0, memory_order_seq_cst);
+      }
+      return iterations;
+    }
     default:
       return start_arg;
   }

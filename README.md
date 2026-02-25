@@ -1,106 +1,59 @@
-# MoonBit Template
+# atomics
 
-A minimal MoonBit project template with CI, justfile, and AI coding assistant support.
+MoonBit のマルチスレッド抽象レイヤ実験リポジトリです。
 
-## Usage
+`native / node worker_threads / wasi threads` を同一コントラクトで扱い、
+共通ワークロードでベンチ比較できる状態を目標にしています。
 
-Clone this repository and start coding:
+## 主要ドキュメント
 
-```bash
-git clone https://github.com/mizchi/moonbit-template my-project
-cd my-project
-```
+- API 契約と設計: `docs/multithread_api_design.md`
+- WASI threads 実行要件: `docs/wasm_threads_requirements.md`
+- 進行タスク: `TODO.md`
 
-Update `moon.mod.json` with your module name:
-
-```json
-{
-  "name": "your-username/your-project",
-  ...
-}
-```
-
-### Post-install
-
-Set up pre-commit hooks with [prek](https://github.com/j178/prek):
+## クイックコマンド
 
 ```bash
-prek install
+just                         # check + test
+just release-check-all       # fmt + info + js/native check + test
+just test-wasi               # wasi integration tests
+just experimental-wasi-threads-probe
+just experimental-wasi-backend-probe
 ```
 
-Optional: install [starlint](https://github.com/mizchi/starlint) for MoonBit linting, then uncomment the `starlint` hook in `.pre-commit-config.yaml`:
+## ベンチマーク最短手順
 
 ```bash
-moon install mizchi/starlint/cmd/starlint
+just bench-threading
 ```
 
-## Quick Commands
+結果は `benchmarks/results/YYYYMMDD-HHMMSS.json` に保存されます。
+
+主な環境変数:
+
+- `ATOMICS_BENCH_THREADS` (default: `8`)
+- `ATOMICS_BENCH_WARMUP` (default: `2`)
+- `ATOMICS_BENCH_RUNS` (default: `5`, `>=3`)
+- `ATOMICS_BENCH_LOOPS` (default: `2048`)
+- `ATOMICS_BENCH_INNER_ITERATIONS` (default: `16`)
+
+例:
 
 ```bash
-just           # check + test
-just fmt       # format code
-just check     # type check
-just test      # run tests
-just test-update  # update snapshot tests
-just run       # run main
-just info      # generate type definition files
-just release-check-all  # release check on js + native
+ATOMICS_BENCH_THREADS=4 ATOMICS_BENCH_WARMUP=1 ATOMICS_BENCH_RUNS=3 ATOMICS_BENCH_LOOPS=64 just bench-threading
 ```
 
-## Project Structure
-
-```
-my-project/
-├── moon.mod.json      # Module configuration
-├── src/
-│   ├── moon.pkg       # Package configuration
-│   ├── lib.mbt        # Library code
-│   ├── lib_test.mbt   # Tests
-│   ├── lib_bench.mbt  # Benchmarks
-│   ├── API.mbt.md     # Doc tests
-│   └── main/
-│       ├── moon.pkg
-│       └── main.mbt   # Entry point
-├── justfile           # Task runner
-└── .github/workflows/
-    └── ci.yml         # GitHub Actions CI
-```
-
-## Features
-
-- `src/` directory structure with `moon.pkg` format
-- Snapshot testing with `inspect()`
-- Doc tests in `.mbt.md` files
-- Benchmarks with `moon bench`
-- GitHub Actions CI
-- Pre-commit hooks via [prek](https://github.com/j178/prek) (optional [starlint](https://github.com/mizchi/starlint))
-- Claude Code / GitHub Copilot support (AGENTS.md)
-
-## CLI Tool Template
-
-To build a CLI tool, use the [`feat/cli`](https://github.com/mizchi/moonbit-template/tree/feat/cli) branch:
+直近 2 件の結果比較:
 
 ```bash
-git clone -b feat/cli https://github.com/mizchi/moonbit-template my-cli
+just bench-threading-compare
 ```
 
-The `feat/cli` branch includes:
+## WASI 実行フラグ
 
-- `src/cmd/app/` - CLI executable (`is-main: true`, native target)
-- `install.sh` - curl-based installer script
-- `.github/workflows/release.yml` - Builds and releases linux-x64 / macos-arm64 binaries
-- Two install methods: `moon install` and `curl | sh`
+`scripts/wasmtime_run.sh` は既定で以下を有効化します。
 
-## Release Checklist
+- `ATOMICS_WASMTIME_WASI_FLAGS='threads=y'`
+- `ATOMICS_WASMTIME_WASM_FLAGS='threads=y shared-memory=y'`
 
-Before tagging a release:
-
-1. Update `moon.mod.json` version and metadata (`repository`, `keywords`, `description`)
-2. Update `CHANGELOG.md`
-3. Run `just release-check-all`
-4. Create annotated tag (for example: `git tag -a v0.2.0 -m "Release v0.2.0"`)
-5. Push branch and tag
-
-## License
-
-Apache-2.0
+必要に応じて環境変数で上書きできます。

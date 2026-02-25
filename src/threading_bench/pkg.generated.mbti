@@ -1,0 +1,51 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "mizchi/lib/threading_bench"
+
+import {
+  "mizchi/lib",
+}
+
+// Values
+pub fn bench_config_from_args(Array[String], default_threads? : Int, default_warmup? : Int, default_iterations? : Int, default_loops_per_thread? : Int) -> BenchConfig
+
+pub fn bench_now_ms() -> UInt64
+
+pub fn benchmark_all(String, @lib.MultithreadPlatform, threads? : Int, warmup? : Int, iterations? : Int, loops_per_thread? : Int) -> ThreadingBenchRunReport
+
+pub fn print_report(ThreadingBenchRunReport) -> Unit
+
+// Errors
+
+// Types and methods
+pub struct BenchConfig {
+  threads : Int
+  warmup : Int
+  iterations : Int
+  loops_per_thread : Int
+}
+pub impl ToJson for BenchConfig
+
+pub struct BenchScenarioResult {
+  scenario : String
+  warmup : Int
+  iterations : Int
+  elapsed_ms : UInt64
+  checksum : Int
+}
+pub impl ToJson for BenchScenarioResult
+
+pub struct ThreadingBenchRunReport {
+  backend : String
+  threads : Int
+  warmup : Int
+  iterations : Int
+  loops_per_thread : Int
+  timestamp_ms : UInt64
+  scenarios : Array[BenchScenarioResult]
+}
+pub impl ToJson for ThreadingBenchRunReport
+
+// Type aliases
+
+// Traits
+

@@ -154,15 +154,44 @@ thread/atomic backend とは別に、task 同期 API を高レイヤで提供す
 - `thread.detach` は no-op 成功、`thread.join` は unsupported（capability でも禁止）
 - `wasi_thread_start_bind(tid, start_arg)` で worker 文脈を bind し、
   `current_thread_id` から `tid` を取得可能
-  （現状は shared cell ベースの best-effort 実装）
+  （runtime metadata page 上の atomic cell による best-effort 実装）
 - `wasi_thread_start_decode_entry_id/start_arg` で worker 側 dispatch payload を復元
 - `AtomicOps` は `extern "wasm"` の `i32.atomic.*` / `memory.atomic.*` で最小実装
 - `MutexOps` は CAS + `memory.atomic.wait32/notify` で最小実装
-- shared memory は `memory_id` ごとの固定 slot（64KiB）に写像する暫定実装
+- shared memory は allocator metadata 方式（lock/count/next_free/entries）で解決
+  し、`memory_id` 再利用時に `byte_length` 一致を検証
 - `tools/wasi_threads_probe.wat` + `scripts/run_wasi_threads_probe.sh` で
   wasmtime flags (`-S threads=y`, `-W threads=y`, `-W shared-memory=y`) の実行要件を検証可能
 - `src/wasi_probe/main.mbt` + `scripts/run_wasi_backend_probe.sh` で
   MoonBit backend の `spawn` + `wait/notify` 経路を実行検証可能
+
+## Benchmark Policy
+
+- 実行入口は `scripts/run_threading_bench.sh`（`just bench-threading`）に固定
+- 比較対象 backend は `native / node_worker / wasi_threads`
+- シナリオは 4 種を共通採用:
+  - `spawn_join_overhead`
+  - `parallel_counter`
+  - `mutex_contention`
+  - `entry_dispatch_cost`
+- 測定ルール:
+  - warmup と measurement を分離
+  - measurement は 3 回以上実行
+  - `mean/median/p95/min/max` を保存
+  - checksum を同時に保存して結果整合性を確認
+- 結果保存先: `benchmarks/results/YYYYMMDD-HHMMSS.json`
+- 差分比較: `scripts/compare_threading_bench_results.sh`
+
+## Evaluation Axes
+
+- Throughput/latency:
+  - `summary.mean_ms`, `summary.median_ms`, `summary.p95_ms`
+- Variability:
+  - `summary.min_ms` と `summary.max_ms` の乖離
+- Correctness:
+  - `checksum_samples` の安定性
+- Portability:
+  - `environment.wasmtime_flags` と runtime version を結果に同梱して再現可能性を担保
 
 ## Capability Baseline
 
