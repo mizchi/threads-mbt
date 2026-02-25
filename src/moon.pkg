@@ -9,6 +9,12 @@ options(
   link: { "native": { "cc-link-flags": "-lpthread" } },
   "native-stub": [ "threading_backend_native.c" ],
   targets: {
+    "threading_backend_auto.mbt": [ "js", "native", "wasm", "wasm-gc" ],
+    "threading_backend_auto_js.mbt": [ "js" ],
+    "threading_backend_auto_native.mbt": [ "native" ],
+    "threading_backend_auto_test.mbt": [ "js", "native" ],
+    "threading_backend_auto_wasm.mbt": [ "wasm" ],
+    "threading_backend_auto_wasm_gc.mbt": [ "wasm-gc" ],
     "threading_backend_native.mbt": [ "native" ],
     "threading_backend_native_stub.mbt": [ "js", "wasm", "wasm-gc" ],
     "threading_backend_native_test.mbt": [ "native" ],

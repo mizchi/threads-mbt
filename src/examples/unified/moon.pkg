@@ -1,0 +1,23 @@
+import {
+  "mizchi/lib" @lib,
+  "moonbitlang/async" @async,
+}
+
+options(
+  "is-main": true,
+  link: {
+    "wasm": {
+      "exports": [ "wasi_thread_start", "wasi_unified_spawn_join" ],
+      "import-memory": { "module": "env", "name": "memory" },
+      "memory-limits": { "max": 512, "min": 65 },
+      "shared-memory": true,
+    },
+  },
+  targets: {
+    "common.mbt": [ "js", "native", "wasm" ],
+    "main.mbt": [ "js", "native" ],
+    "main_stub.mbt": [ "wasm-gc" ],
+    "main_wasm.mbt": [ "wasm" ],
+    "wasi_entry.mbt": [ "wasm" ],
+  },
+)

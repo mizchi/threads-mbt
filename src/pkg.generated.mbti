@@ -27,6 +27,10 @@ pub fn fib(Int) -> Int64
 
 pub fn multithread_platform(ThreadBackendKind, ThreadOps, AtomicOps, MutexOps, capabilities? : PlatformCapabilities) -> MultithreadPlatform
 
+pub fn multithread_platform_auto() -> MultithreadPlatform
+
+pub fn multithread_platform_for_backend(ThreadBackendKind) -> MultithreadPlatform
+
 pub fn multithread_platform_native_c() -> MultithreadPlatform
 
 pub fn multithread_platform_node_worker() -> MultithreadPlatform
@@ -83,9 +87,13 @@ pub fn thread_join(MultithreadPlatform, Int) -> Result[Int, ThreadError]
 
 pub async fn thread_join_async(MultithreadPlatform, Int, poll_interval_ms? : Int) -> Result[Int, ThreadError]
 
+pub async fn thread_join_portable(MultithreadPlatform, Int, poll_interval_ms? : Int) -> Result[Int, ThreadError]
+
 pub fn thread_ops((SpawnSpec) -> Result[Int, ThreadError], (Int) -> Result[Int, ThreadError], (Int) -> Result[Int?, ThreadError], (Int) -> Result[Unit, ThreadError], () -> Int) -> ThreadOps
 
 pub fn thread_ops_unsupported() -> ThreadOps
+
+pub async fn thread_spawn_join_portable(MultithreadPlatform, SpawnSpec, poll_interval_ms? : Int) -> Result[Int, ThreadError]
 
 pub fn wait_caller_main_thread() -> WaitCallerContext
 

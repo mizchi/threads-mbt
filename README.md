@@ -20,6 +20,10 @@ under one contract, and run comparable benchmark workloads across backends.
 - Join APIs:
   - Synchronous `thread_join(...)`
   - Asynchronous `thread_join_async(...)` (polling via `try_join`)
+- Portable helpers:
+  - `multithread_platform_auto()`
+  - `thread_join_portable(...)`
+  - `thread_spawn_join_portable(...)`
 - Benchmarks:
   - `spawn_join_overhead / parallel_counter / mutex_contention / entry_dispatch_cost`
   - `just bench-threading` (native/node/wasi)
@@ -86,6 +90,7 @@ just bench-threading-browser
   - `src/examples/shared_counter`
   - `src/examples/web_async`
   - `src/examples/wasi_dispatch`
+  - `src/examples/unified`
 
 Results are saved in `benchmarks/results/`.
 

@@ -62,3 +62,32 @@ moon -q build src/examples/wasi_dispatch --target wasm
 
 この例は `pub fn wasi_thread_start(tid, start_arg)` を実装し、  
 `wasi_thread_start_dispatch_i32` で decode/dispatch/complete をまとめて処理します。
+
+## 5. 共通 main ロジックで backend を切り替える例 (`unified`)
+
+- package: `src/examples/unified`
+- 共通ロジック:
+  - `@lib.multithread_platform_auto()`
+  - `@lib.thread_spawn_join_portable(...)`
+  - `main.mbt` は 1 ファイルで `js/native/wasm` を共有
+
+- JS runtime（Node なら node_worker / Browser・Deno なら web_worker）:
+
+```bash
+moon run src/examples/unified --target js
+```
+
+- Native backend:
+
+```bash
+moon run src/examples/unified --target native
+```
+
+- WASI backend:
+
+```bash
+moon -q build src/examples/unified --target wasm
+./scripts/wasmtime_run.sh \
+  --invoke wasi_unified_spawn_join \
+  _build/wasm/debug/build/examples/unified/unified.wasm
+```

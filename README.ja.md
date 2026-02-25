@@ -20,6 +20,10 @@ MoonBit のマルチスレッド抽象レイヤ実験リポジトリです。
 - join API:
   - 同期 `thread_join(...)`
   - 非同期 `thread_join_async(...)` (`try_join` をポーリング)
+- ポータブル補助 API:
+  - `multithread_platform_auto()`
+  - `thread_join_portable(...)`
+  - `thread_spawn_join_portable(...)`
 - ベンチ:
   - `spawn_join_overhead / parallel_counter / mutex_contention / entry_dispatch_cost`
   - `just bench-threading` (native/node/wasi)
@@ -86,6 +90,7 @@ just bench-threading-browser
   - `src/examples/shared_counter`
   - `src/examples/web_async`
   - `src/examples/wasi_dispatch`
+  - `src/examples/unified`
 
 結果は `benchmarks/results/` に保存されます。
 
