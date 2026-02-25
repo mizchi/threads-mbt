@@ -11,9 +11,11 @@ fn print_thread_error(prefix : String, err : @lib.ThreadError) -> Unit {
 ///|
 fn main {
   @async.run_async_main(() => {
-    let platform = @lib.multithread_platform_auto()
-    println("async_basic backend=" + platform.backend_kind.to_string())
-    match @lib.thread_spawn_join_portable(platform, @lib.spawn_spec(1, 41)) {
+    let threads = @lib.threads_auto()
+    println(
+      "async_basic backend=" + @lib.threads_backend_kind(threads).to_string(),
+    )
+    match @lib.threads_spawn_join(threads, 1, 41) {
       Ok(value) => println("async_basic result=" + value.to_string())
       Err(err) => print_thread_error("spawn/join: ", err)
     }

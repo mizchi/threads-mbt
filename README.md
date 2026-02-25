@@ -17,13 +17,15 @@ under one contract, and run comparable benchmark workloads across backends.
   - `node_worker` (`node:worker_threads` + `SharedArrayBuffer` + `Atomics`)
   - `web_worker` (`Worker` + `SharedArrayBuffer` + `Atomics`)
   - `wasi_threads` (`wasi::thread-spawn` + pseudo join on shared metadata)
-- Join APIs:
-  - Synchronous `thread_join(...)`
-  - Asynchronous `thread_join_async(...)` (polling via `try_join`)
-- Portable helpers:
+- User-facing join APIs:
+  - Portable async `threads_join(...)` / `threads_spawn_join(...)`
+  - Sync-only `threads_join_blocking(...)` / `threads_spawn_join_blocking(...)`
+- User-facing setup API:
+  - `threads_auto()` / `threads_for_backend(...)` / `threads_spawn(...)`
+- Advanced helpers (backend development/testing):
   - `multithread_platform_auto()`
-  - `thread_join_portable(...)`
-  - `thread_spawn_join_portable(...)`
+  - `thread_join(...)` / `thread_join_async(...)`
+  - `thread_join_portable(...)` / `thread_spawn_join_portable(...)`
 - Benchmarks:
   - `spawn_join_overhead / parallel_counter / mutex_contention / entry_dispatch_cost`
   - `just bench-threading` (native/node/wasi)
@@ -35,7 +37,7 @@ under one contract, and run comparable benchmark workloads across backends.
 |---|---|---|---|---|
 | `native` | ✅ | ✅ | `pthread_join` | `wait_i32` uses `nanosleep` polling |
 | `node_worker` | ✅ | ✅ | worker completion wait | blocking wait on main thread is disallowed |
-| `web_worker` | ✅ | ✅ | `try_join` + completion check | `thread_join_async` is recommended on browser main thread |
+| `web_worker` | ✅ | ✅ | `try_join` + completion check | `threads_join` is recommended on browser main thread |
 | `wasi_threads` | ✅ | ✅ | pseudo join on shared metadata | no host join API dependency |
 
 ## Current Constraints
@@ -46,12 +48,12 @@ under one contract, and run comparable benchmark workloads across backends.
 - JS backend constraints (`node_worker` / `web_worker`):
   - `atomic.wait_i32(..., timeout_ns=None)` is not supported (`Unsupported`)
   - `supports_blocking_wait_on_main_thread = false`
-  - Blocking waits on main thread are rejected by the contract layer
+  - `atomic_wait_i32(..., caller_context=CallerMainThread)` is rejected by the contract layer
 - Browser web worker constraints:
   - Requires `Worker` / `SharedArrayBuffer` / `Atomics`
   - Returns `Unsupported` if runtime requirements are missing
   - Main-thread inline fallback is removed (real worker spawn is required)
-  - Browser main thread should use `thread_join_async`
+  - Browser main thread should use `threads_join`
 - WASI backend constraints:
   - `thread.join` is a pseudo join (waits on state/result in shared metadata)
   - `current_thread_id` is best-effort
@@ -61,9 +63,24 @@ under one contract, and run comparable benchmark workloads across backends.
 ## Key Documents
 
 - API contract and design: `docs/multithread_api_design.md`
+- Public API review and policy: `docs/public_api_surface_review.md`
 - WASI threads runtime requirements: `docs/wasm_threads_requirements.md`
 - Benchmark summary: `docs/threading_benchmark_report_20260225.md`
 - Task list: `TODO.md`
+
+## Recommended Public API
+
+For application code, prefer this subset:
+
+- `threads_auto()`
+- `threads_spawn(...)`
+- `threads_join(...)`
+- `threads_spawn_join(...)`
+- `threads_join_blocking(...)` / `threads_spawn_join_blocking(...)` (for sync-only contexts like wasm exports)
+- `shared_start_arg_encode(...)` (for packed `entry_id=10/11` style arguments)
+
+Low-level contract APIs (`multithread_platform*`, `thread_ops`, `atomic_wait_i32`, etc.)
+remain available for backend development and tests.
 
 ## Quick Commands
 

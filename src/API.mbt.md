@@ -2,29 +2,76 @@
 
 This file contains executable doc tests using `mbt test` blocks.
 
-## fib
+## threads_for_backend
 
-Calculate the n-th Fibonacci number.
+Create a platform from an explicit backend kind.
 
 ```mbt check
 ///|
 test {
-  inspect(fib(0), content="1")
-  inspect(fib(1), content="1")
-  inspect(fib(10), content="89")
+  let threads = threads_for_backend(backend_node_worker())
+  inspect(threads.backend_kind, content="BackendNodeWorker")
 }
 ```
 
-## sum
+## shared_start_arg_encode / decode
 
-Sum elements in an array with optional start index and length.
+Encode/decode packed `start_arg` for shared-memory style entries (`entry_id=10/11`).
 
 ```mbt check
 ///|
 test {
-  let data = [1, 2, 3, 4, 5]
-  inspect(sum(data~), content="15")
-  inspect(sum(data~, start=2), content="12")
-  inspect(sum(data~, length=3), content="6")
+  let encoded = shared_start_arg_encode(700, 123).unwrap()
+  let decoded = shared_start_arg_decode(encoded)
+  assert_eq(decoded.memory_id, 700)
+  assert_eq(decoded.local_arg, 123)
+}
+```
+
+## threads_spawn_join
+
+Run spawn/join with portable semantics (uses async join path on web backend).
+
+```mbt check
+///|
+async test {
+  let threads = multithread_platform(
+    backend_web_worker(),
+    thread_ops(
+      fn(_spec : SpawnSpec) { Ok(9) },
+      fn(_thread_id : ThreadId) {
+        Err(thread_error_host_failure("thread.join should not be used"))
+      },
+      fn(_thread_id : ThreadId) { Ok(Some(42)) },
+      fn(_thread_id : ThreadId) { Ok(()) },
+      fn() { 0 },
+    ),
+    atomic_ops_unsupported(),
+    mutex_ops_unsupported(),
+  )
+  inspect(threads_spawn_join(threads, 1, 41), content="Ok(42)")
+}
+```
+
+## threads_spawn_join_blocking
+
+Use blocking join path in sync-only contexts (for example, wasm exports).
+
+```mbt check
+///|
+test {
+  let threads = multithread_platform(
+    backend_native(),
+    thread_ops(
+      fn(_spec : SpawnSpec) { Ok(1) },
+      fn(_thread_id : ThreadId) { Ok(9) },
+      fn(_thread_id : ThreadId) { Ok(None) },
+      fn(_thread_id : ThreadId) { Ok(()) },
+      fn() { 0 },
+    ),
+    atomic_ops_unsupported(),
+    mutex_ops_unsupported(),
+  )
+  inspect(threads_spawn_join_blocking(threads, 1, 41), content="Ok(9)")
 }
 ```

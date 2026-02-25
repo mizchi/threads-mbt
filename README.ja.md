@@ -17,13 +17,15 @@ MoonBit のマルチスレッド抽象レイヤ実験リポジトリです。
   - `node_worker` (`node:worker_threads` + `SharedArrayBuffer` + `Atomics`)
   - `web_worker` (`Worker` + `SharedArrayBuffer` + `Atomics`)
   - `wasi_threads` (`wasi::thread-spawn` + shared metadata による擬似 join)
-- join API:
-  - 同期 `thread_join(...)`
-  - 非同期 `thread_join_async(...)` (`try_join` をポーリング)
-- ポータブル補助 API:
+- user-facing join API:
+  - ポータブル非同期 `threads_join(...)` / `threads_spawn_join(...)`
+  - 同期限定 `threads_join_blocking(...)` / `threads_spawn_join_blocking(...)`
+- user-facing setup API:
+  - `threads_auto()` / `threads_for_backend(...)` / `threads_spawn(...)`
+- 上級者向け補助 API（backend 実装・テスト用途）:
   - `multithread_platform_auto()`
-  - `thread_join_portable(...)`
-  - `thread_spawn_join_portable(...)`
+  - `thread_join(...)` / `thread_join_async(...)`
+  - `thread_join_portable(...)` / `thread_spawn_join_portable(...)`
 - ベンチ:
   - `spawn_join_overhead / parallel_counter / mutex_contention / entry_dispatch_cost`
   - `just bench-threading` (native/node/wasi)
@@ -35,7 +37,7 @@ MoonBit のマルチスレッド抽象レイヤ実験リポジトリです。
 |---|---|---|---|---|
 | `native` | ✅ | ✅ | `pthread_join` | `wait_i32` は `nanosleep` ポーリング |
 | `node_worker` | ✅ | ✅ | worker 完了待ち | main thread の blocking wait は禁止 |
-| `web_worker` | ✅ | ✅ | `try_join` + 完了判定 | browser main は `thread_join_async` 推奨 |
+| `web_worker` | ✅ | ✅ | `try_join` + 完了判定 | browser main は `threads_join` 推奨 |
 | `wasi_threads` | ✅ | ✅ | shared metadata 擬似 join | host join API 非依存 |
 
 ## 現在の制約
@@ -46,12 +48,12 @@ MoonBit のマルチスレッド抽象レイヤ実験リポジトリです。
 - JS backend (`node_worker` / `web_worker`) の制約:
   - `atomic.wait_i32(..., timeout_ns=None)` は未対応（`Unsupported`）
   - `supports_blocking_wait_on_main_thread = false`
-  - main thread で blocking wait を呼ぶと契約レイヤで拒否される
+  - `atomic_wait_i32(..., caller_context=CallerMainThread)` は契約レイヤで拒否される
 - browser web worker の制約:
   - `Worker` / `SharedArrayBuffer` / `Atomics` が必須
   - 実行環境が要件を満たさない場合は `Unsupported` を返す
   - main thread inline fallback は廃止済み（実 worker 起動を前提）
-  - browser main での join は `thread_join_async` を使う前提
+  - browser main での join は `threads_join` を使う前提
 - WASI backend の制約:
   - `thread.join` は擬似 join（shared metadata 上の state/result 待機）
   - `current_thread_id` は best-effort 実装
@@ -61,9 +63,24 @@ MoonBit のマルチスレッド抽象レイヤ実験リポジトリです。
 ## 主要ドキュメント
 
 - API 契約と設計: `docs/multithread_api_design.md`
+- 公開 API レビュー方針: `docs/public_api_surface_review.md`
 - WASI threads 実行要件: `docs/wasm_threads_requirements.md`
 - ベンチ結果サマリ: `docs/threading_benchmark_report_20260225.md`
 - 進行タスク: `TODO.md`
+
+## 推奨 Public API
+
+アプリケーションコードでは、まず以下のサブセット利用を推奨します。
+
+- `threads_auto()`
+- `threads_spawn(...)`
+- `threads_join(...)`
+- `threads_spawn_join(...)`
+- `threads_join_blocking(...)` / `threads_spawn_join_blocking(...)`（wasm export など同期限定文脈向け）
+- `shared_start_arg_encode(...)`（`entry_id=10/11` 系の packed 引数用）
+
+低レイヤ契約 API（`multithread_platform*`, `thread_ops`, `atomic_wait_i32` など）は、
+backend 実装・テスト用途として引き続き公開しています。
 
 ## クイックコマンド
 

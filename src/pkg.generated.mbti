@@ -53,6 +53,10 @@ pub fn platform_capabilities(supports_join? : Bool, supports_detach? : Bool, sup
 
 pub fn shared_memory(Int, Int) -> Result[SharedMemory, ThreadError]
 
+pub fn shared_start_arg_decode(Int) -> SharedStartArgDecoded
+
+pub fn shared_start_arg_encode(Int, Int) -> Result[Int, ThreadError]
+
 pub fn spawn_options(detached? : Bool, stack_size? : Int, name? : String) -> SpawnOptions
 
 pub fn spawn_spec(Int, Int, options? : SpawnOptions) -> SpawnSpec
@@ -95,6 +99,22 @@ pub fn thread_ops_unsupported() -> ThreadOps
 
 pub async fn thread_spawn_join_portable(MultithreadPlatform, SpawnSpec, poll_interval_ms? : Int) -> Result[Int, ThreadError]
 
+pub fn threads_auto() -> MultithreadPlatform
+
+pub fn threads_backend_kind(MultithreadPlatform) -> ThreadBackendKind
+
+pub fn threads_for_backend(ThreadBackendKind) -> MultithreadPlatform
+
+pub async fn threads_join(MultithreadPlatform, Int, poll_interval_ms? : Int) -> Result[Int, ThreadError]
+
+pub fn threads_join_blocking(MultithreadPlatform, Int) -> Result[Int, ThreadError]
+
+pub fn threads_spawn(MultithreadPlatform, Int, Int, options? : SpawnOptions) -> Result[Int, ThreadError]
+
+pub async fn threads_spawn_join(MultithreadPlatform, Int, Int, options? : SpawnOptions, poll_interval_ms? : Int) -> Result[Int, ThreadError]
+
+pub fn threads_spawn_join_blocking(MultithreadPlatform, Int, Int, options? : SpawnOptions) -> Result[Int, ThreadError]
+
 pub fn wait_caller_main_thread() -> WaitCallerContext
 
 pub fn wait_caller_worker_thread() -> WaitCallerContext
@@ -127,6 +147,7 @@ pub struct AtomicOps {
   notify_all_i32 : (AtomicI32Ref) -> Result[Int, ThreadError]
 }
 
+#alias(Threads)
 pub struct MultithreadPlatform {
   backend_kind : ThreadBackendKind
   thread : ThreadOps
@@ -155,6 +176,11 @@ pub struct PlatformCapabilities {
 pub struct SharedMemory {
   memory_id : Int
   byte_length : Int
+}
+
+pub struct SharedStartArgDecoded {
+  memory_id : Int
+  local_arg : Int
 }
 
 pub struct SpawnOptions {

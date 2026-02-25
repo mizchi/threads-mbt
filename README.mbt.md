@@ -1,6 +1,6 @@
 # mizchi/threads
 
-MoonBit template module.
+Experimental multithread abstraction layer for MoonBit.
 
 ## Package
 
@@ -16,8 +16,9 @@ MoonBit template module.
 
 ```mbt
 import {
-  "mizchi/threads" @lib,
+  "mizchi/threads" @threads,
 }
 
-inspect(@lib.hello(), content="hello")
+let t = @threads.threads_for_backend(@threads.backend_node_worker())
+inspect(t.backend_kind, content="BackendNodeWorker")
 ```
