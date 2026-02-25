@@ -1,65 +1,67 @@
 # atomics
 
-MoonBit のマルチスレッド抽象レイヤ実験リポジトリです。
+Japanese version: [README.ja.md](README.ja.md)
 
-`native / node worker_threads / browser web worker / wasi threads` を同一コントラクトで扱い、
-共通ワークロードでベンチ比較できる状態を目標にしています。
+This repository is an experimental multithread abstraction layer for MoonBit.
 
-## 現在できていること
+It aims to support `native / node worker_threads / browser web worker / wasi threads`
+under one contract, and run comparable benchmark workloads across backends.
 
-- 契約レイヤ:
-  - `ThreadOps / AtomicOps / MutexOps / PlatformCapabilities` を定義
-  - backend ごとの差分を capability で吸収
-- backend 実装:
+## Current Status
+
+- Contract layer:
+  - Defines `ThreadOps / AtomicOps / MutexOps / PlatformCapabilities`
+  - Absorbs backend differences through capability flags
+- Backend implementations:
   - `native` (`pthread` + C atomics + mutex)
   - `node_worker` (`node:worker_threads` + `SharedArrayBuffer` + `Atomics`)
   - `web_worker` (`Worker` + `SharedArrayBuffer` + `Atomics`)
-  - `wasi_threads` (`wasi::thread-spawn` + shared metadata による擬似 join)
-- join API:
-  - 同期 `thread_join(...)`
-  - 非同期 `thread_join_async(...)` (`try_join` をポーリング)
-- ベンチ:
+  - `wasi_threads` (`wasi::thread-spawn` + pseudo join on shared metadata)
+- Join APIs:
+  - Synchronous `thread_join(...)`
+  - Asynchronous `thread_join_async(...)` (polling via `try_join`)
+- Benchmarks:
   - `spawn_join_overhead / parallel_counter / mutex_contention / entry_dispatch_cost`
   - `just bench-threading` (native/node/wasi)
-  - `just bench-threading-browser` (Playwright 経由 browser web worker)
+  - `just bench-threading-browser` (browser web worker via Playwright)
 
-## backend 実装状況
+## Backend Matrix
 
-| backend | spawn/join/detach | atomics/mutex | 主な join 実装 | 備考 |
+| backend | spawn/join/detach | atomics/mutex | join strategy | note |
 |---|---|---|---|---|
-| `native` | ✅ | ✅ | `pthread_join` | `wait_i32` は `nanosleep` ポーリング |
-| `node_worker` | ✅ | ✅ | worker 完了待ち | main thread の blocking wait は禁止 |
-| `web_worker` | ✅ | ✅ | `try_join` + 完了判定 | browser main は `thread_join_async` 推奨 |
-| `wasi_threads` | ✅ | ✅ | shared metadata 擬似 join | host join API 非依存 |
+| `native` | ✅ | ✅ | `pthread_join` | `wait_i32` uses `nanosleep` polling |
+| `node_worker` | ✅ | ✅ | worker completion wait | blocking wait on main thread is disallowed |
+| `web_worker` | ✅ | ✅ | `try_join` + completion check | `thread_join_async` is recommended on browser main thread |
+| `wasi_threads` | ✅ | ✅ | pseudo join on shared metadata | no host join API dependency |
 
-## 現在の制約
+## Current Constraints
 
-- MoonBit 側の制約:
-  - MoonBit 本体の thread runtime を使わず、FFI backend で抽象している
-  - spawn payload は `entry_id + start_arg` 方式（WASI ABI 寄せ）
-- JS backend (`node_worker` / `web_worker`) の制約:
-  - `atomic.wait_i32(..., timeout_ns=None)` は未対応（`Unsupported`）
+- MoonBit-side constraints:
+  - Uses FFI backends instead of MoonBit runtime threads
+  - Spawn payload is `entry_id + start_arg` (aligned with WASI ABI)
+- JS backend constraints (`node_worker` / `web_worker`):
+  - `atomic.wait_i32(..., timeout_ns=None)` is not supported (`Unsupported`)
   - `supports_blocking_wait_on_main_thread = false`
-  - main thread で blocking wait を呼ぶと契約レイヤで拒否される
-- browser web worker の制約:
-  - `Worker` / `SharedArrayBuffer` / `Atomics` が必須
-  - 実行環境が要件を満たさない場合は `Unsupported` を返す
-  - main thread inline fallback は廃止済み（実 worker 起動を前提）
-  - browser main での join は `thread_join_async` を使う前提
-- WASI backend の制約:
-  - `thread.join` は擬似 join（shared metadata 上の state/result 待機）
-  - `current_thread_id` は best-effort 実装
-  - 単体 `moon test --target wasm` では import 注入制約があり、
-    実検証は `just test-wasi` を入口にする
+  - Blocking waits on main thread are rejected by the contract layer
+- Browser web worker constraints:
+  - Requires `Worker` / `SharedArrayBuffer` / `Atomics`
+  - Returns `Unsupported` if runtime requirements are missing
+  - Main-thread inline fallback is removed (real worker spawn is required)
+  - Browser main thread should use `thread_join_async`
+- WASI backend constraints:
+  - `thread.join` is a pseudo join (waits on state/result in shared metadata)
+  - `current_thread_id` is best-effort
+  - `moon test --target wasm` alone cannot inject required imports,
+    so integration should be run via `just test-wasi`
 
-## 主要ドキュメント
+## Key Documents
 
-- API 契約と設計: `docs/multithread_api_design.md`
-- WASI threads 実行要件: `docs/wasm_threads_requirements.md`
-- ベンチ結果サマリ: `docs/threading_benchmark_report_20260225.md`
-- 進行タスク: `TODO.md`
+- API contract and design: `docs/multithread_api_design.md`
+- WASI threads runtime requirements: `docs/wasm_threads_requirements.md`
+- Benchmark summary: `docs/threading_benchmark_report_20260225.md`
+- Task list: `TODO.md`
 
-## クイックコマンド
+## Quick Commands
 
 ```bash
 just                         # check + test
@@ -69,19 +71,19 @@ just experimental-wasi-threads-probe
 just experimental-wasi-backend-probe
 ```
 
-## ベンチマーク最短手順
+## Benchmark Quick Start
 
 ```bash
 just bench-threading
 just bench-threading-browser
 ```
 
-結果は `benchmarks/results/` に保存されます。
+Results are saved in `benchmarks/results/`.
 
 - `just bench-threading`: `YYYYMMDD-HHMMSS.json`
 - `just bench-threading-browser`: `YYYYMMDD-HHMMSS-browser.json`
 
-主な環境変数:
+Main environment variables:
 
 - `ATOMICS_BENCH_THREADS` (default: `8`)
 - `ATOMICS_BENCH_WARMUP` (default: `2`)
@@ -91,27 +93,27 @@ just bench-threading-browser
 - `ATOMICS_BENCH_BROWSER_HEADLESS` (default: `true`)
 - `ATOMICS_BENCH_BROWSER_TIMEOUT_MS` (default: `120000`)
 
-例:
+Example:
 
 ```bash
 ATOMICS_BENCH_THREADS=4 ATOMICS_BENCH_WARMUP=1 ATOMICS_BENCH_RUNS=3 ATOMICS_BENCH_LOOPS=64 just bench-threading
 ```
 
-直近 2 件の結果比較:
+Compare the latest two results:
 
 ```bash
 just bench-threading-compare
 ```
 
-ブラウザベンチ (`just bench-threading-browser`) は Playwright Chromium を使い、
-`Cross-Origin-Opener-Policy` / `Cross-Origin-Embedder-Policy` を付与した
-ローカルサーバで実行します。
+Browser benchmark (`just bench-threading-browser`) runs on Playwright Chromium
+with a local server configured with
+`Cross-Origin-Opener-Policy` / `Cross-Origin-Embedder-Policy`.
 
-## WASI 実行フラグ
+## WASI Runtime Flags
 
-`scripts/wasmtime_run.sh` は既定で以下を有効化します。
+`scripts/wasmtime_run.sh` enables these by default:
 
 - `ATOMICS_WASMTIME_WASI_FLAGS='threads=y'`
 - `ATOMICS_WASMTIME_WASM_FLAGS='threads=y shared-memory=y'`
 
-必要に応じて環境変数で上書きできます。
+You can override them via environment variables.
