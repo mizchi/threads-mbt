@@ -1,5 +1,5 @@
 // Generated using `moon info`, DON'T EDIT IT
-package "mizchi/lib/examples/web_async"
+package "mizchi/threads/examples/web_async"
 
 // Values
 

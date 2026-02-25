@@ -1,5 +1,5 @@
 // Generated using `moon info`, DON'T EDIT IT
-package "mizchi/lib/threading_bench_wasm"
+package "mizchi/threads/threading_bench_wasm"
 
 // Values
 

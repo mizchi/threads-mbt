@@ -1,5 +1,5 @@
 {
-  "name": "mizchi/lib",
+  "name": "mizchi/threads",
   "version": "0.1.2",
   "deps": {
     "moonbitlang/async": "0.16.6"

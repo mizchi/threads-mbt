@@ -1,12 +1,8 @@
 // Generated using `moon info`, DON'T EDIT IT
-package "mizchi/lib/examples/shared_counter"
-
-import {
-  "mizchi/lib",
-}
+package "mizchi/threads/examples/shared_counter"
 
 // Values
-pub fn run_shared_counter_example(String, @lib.MultithreadPlatform, threads? : Int, loops_per_thread? : Int) -> Unit
+pub async fn run_shared_counter_example(threads? : Int, loops_per_thread? : Int) -> Unit
 
 // Errors
 

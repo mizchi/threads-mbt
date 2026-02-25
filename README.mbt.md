@@ -1,10 +1,10 @@
-# mizchi/lib
+# mizchi/threads
 
 MoonBit template module.
 
 ## Package
 
-- `mizchi/lib`
+- `mizchi/threads`
 
 ## Included Structure
 
@@ -16,7 +16,7 @@ MoonBit template module.
 
 ```mbt
 import {
-  "mizchi/lib" @lib,
+  "mizchi/threads" @lib,
 }
 
 inspect(@lib.hello(), content="hello")

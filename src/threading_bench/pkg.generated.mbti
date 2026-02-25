@@ -1,8 +1,8 @@
 // Generated using `moon info`, DON'T EDIT IT
-package "mizchi/lib/threading_bench"
+package "mizchi/threads/threading_bench"
 
 import {
-  "mizchi/lib",
+  "mizchi/threads",
 }
 
 // Values
@@ -12,9 +12,9 @@ pub fn bench_now_ms() -> UInt64
 
 pub fn bench_package_touch() -> Unit
 
-pub fn benchmark_all(String, @lib.MultithreadPlatform, threads? : Int, warmup? : Int, iterations? : Int, loops_per_thread? : Int) -> ThreadingBenchRunReport
+pub fn benchmark_all(String, @threads.MultithreadPlatform, threads? : Int, warmup? : Int, iterations? : Int, loops_per_thread? : Int) -> ThreadingBenchRunReport
 
-pub async fn benchmark_all_async(String, @lib.MultithreadPlatform, threads? : Int, warmup? : Int, iterations? : Int, loops_per_thread? : Int) -> ThreadingBenchRunReport
+pub async fn benchmark_all_async(String, @threads.MultithreadPlatform, threads? : Int, warmup? : Int, iterations? : Int, loops_per_thread? : Int) -> ThreadingBenchRunReport
 
 pub fn print_report(ThreadingBenchRunReport) -> Unit
 

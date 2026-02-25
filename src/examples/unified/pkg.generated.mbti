@@ -1,5 +1,5 @@
 // Generated using `moon info`, DON'T EDIT IT
-package "mizchi/lib/examples/unified"
+package "mizchi/threads/examples/unified"
 
 // Values
 pub async fn run_unified_basic_auto() -> Unit

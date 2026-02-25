@@ -1,47 +1,43 @@
 # Examples
 
-このディレクトリは、`mizchi/lib` のマルチスレッド API をユーザー視点で試すための入口です。  
+このディレクトリは、`mizchi/threads` のマルチスレッド API をユーザー視点で試すための入口です。  
 実際の実行コードは `src/examples/*` 配下にあります。
 
-## 1. Node 最小例 (`spawn -> join`)
+## 1. 最小例 (`spawn -> join`, auto backend)
 
 - package: `src/examples/node_basic`
 - コマンド:
 
 ```bash
 moon run src/examples/node_basic --target js
+moon run src/examples/node_basic --target native
 ```
 
-`spawn_spec(1, 41)` を投げて `thread_join` で `42` を回収します。
+`multithread_platform_auto()` + `thread_spawn_join_portable(...)` で
+`spawn/join` を backend 非依存で実行します。
 
-## 2. 共有メモリカウンタ例 (`shared_memory + atomic + join`)
+## 2. 共有メモリカウンタ例 (`shared_memory + atomic + portable join`)
 
 - package: `src/examples/shared_counter`
-- Node:
-
 ```bash
 moon run src/examples/shared_counter --target js
-```
-
-- Native:
-
-```bash
 moon run src/examples/shared_counter --target native
 ```
 
 `entry_id=10` を使い、`memory_id << 20 | loops` で `start_arg` を詰めて
 複数 worker から同一カウンタを加算します。
 
-## 3. Browser main thread 向け async join 例
+## 3. async spawn/join 例 (`thread_spawn_join_portable`)
 
 - package: `src/examples/web_async`
-- コマンド（Node 上では Unsupported を表示する想定）:
+- コマンド:
 
 ```bash
 moon run src/examples/web_async --target js
+moon run src/examples/web_async --target native
 ```
 
-browser main thread で使う前提の `thread_join_async` パターンです。
+`run_async_main` 上で portable join を使う、共通 async パターンです。
 
 ## 4. WASI worker entry (`wasi_thread_start_dispatch_i32`) 例
 
@@ -62,6 +58,7 @@ moon -q build src/examples/wasi_dispatch --target wasm
 
 この例は `pub fn wasi_thread_start(tid, start_arg)` を実装し、  
 `wasi_thread_start_dispatch_i32` で decode/dispatch/complete をまとめて処理します。
+`wasi_example_spawn_join` は `multithread_platform_auto()` を使います。
 
 ## 5. 共通 main ロジックで backend を切り替える例 (`unified`)
 

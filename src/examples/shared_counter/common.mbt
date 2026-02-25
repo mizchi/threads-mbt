@@ -13,12 +13,12 @@ fn pack_counter_arg(memory_id : Int, loops_per_thread : Int) -> Int {
 }
 
 ///|
-pub fn run_shared_counter_example(
-  label : String,
-  platform : @lib.MultithreadPlatform,
+pub async fn run_shared_counter_example(
   threads? : Int = 4,
   loops_per_thread? : Int = 1_000,
 ) -> Unit {
+  let platform = @lib.multithread_platform_auto()
+  let label = platform.backend_kind.to_string()
   let memory_id = 700
   let memory = @lib.shared_memory(memory_id, 64).unwrap()
   let counter_addr = @lib.atomic_i32(memory, 0).unwrap()
@@ -38,7 +38,7 @@ pub fn run_shared_counter_example(
       } else {
         continue (
             i + 1,
-            sum + @lib.thread_join(platform, thread_ids[i]).unwrap(),
+            sum + @lib.thread_join_portable(platform, thread_ids[i]).unwrap(),
           )
       }
   }
@@ -54,7 +54,9 @@ pub fn run_shared_counter_example(
     label + ": counter mismatch, expected " + expected.to_string(),
   )
   println(
+    "shared_counter(" +
     label +
+    ")" +
     " counter=" +
     counter.to_string() +
     " joined_total=" +

@@ -1,6 +1,6 @@
 import {
-  "mizchi/lib" @lib,
-  "mizchi/lib/threading_bench" @bench,
+  "mizchi/threads" @lib,
+  "mizchi/threads/threading_bench" @bench,
   "moonbitlang/async" @async,
 }
 

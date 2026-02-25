@@ -1,12 +1,13 @@
 import {
-  "mizchi/lib" @lib,
+  "mizchi/threads" @lib,
+  "moonbitlang/async" @async,
 }
 
 options(
   "is-main": true,
   targets: {
-    "main_js.mbt": [ "js" ],
-    "main_native.mbt": [ "native" ],
+    "common.mbt": [ "js", "native" ],
+    "main.mbt": [ "js", "native" ],
     "main_stub.mbt": [ "wasm", "wasm-gc" ],
   },
 )

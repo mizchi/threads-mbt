@@ -15,7 +15,7 @@ pub fn wasi_thread_start(tid : Int, start_arg : Int) -> Unit {
 
 ///|
 pub fn wasi_example_spawn_join() -> Int {
-  let platform = @lib.multithread_platform_wasi_threads()
+  let platform = @lib.multithread_platform_auto()
   let thread_id = (platform.thread.spawn)(@lib.spawn_spec(1, 41)).unwrap()
   @lib.thread_join(platform, thread_id).unwrap()
 }

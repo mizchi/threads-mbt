@@ -1,5 +1,5 @@
 // Generated using `moon info`, DON'T EDIT IT
-package "mizchi/lib/wasi_probe"
+package "mizchi/threads/wasi_probe"
 
 // Values
 
