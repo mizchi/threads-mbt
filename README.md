@@ -19,7 +19,7 @@ under one contract, and run comparable benchmark workloads across backends.
   - `wasi_threads` (`wasi::thread-spawn` + pseudo join on shared metadata)
 - Source layout:
   - Backend implementation sources are grouped under `src/backend/<backend>/`
-  - Build entry files in `src/backend_*.mbt` are thin links to those directories
+  - Build entry files in `src/backend_*.mbt` are kept as regular files with the same API
 - User-facing join APIs:
   - Portable async `threads_join(...)` / `threads_spawn_join(...)`
   - Sync-only `threads_join_blocking(...)` / `threads_spawn_join_blocking(...)`
