@@ -81,6 +81,10 @@ pub fn thread_error_resource_exhausted() -> ThreadError
 
 pub fn thread_join(MultithreadPlatform, Int) -> Result[Int, ThreadError]
 
+pub async fn thread_join_async(MultithreadPlatform, Int, poll_interval_ms? : Int) -> Result[Int, ThreadError]
+
+pub fn thread_ops((SpawnSpec) -> Result[Int, ThreadError], (Int) -> Result[Int, ThreadError], (Int) -> Result[Int?, ThreadError], (Int) -> Result[Unit, ThreadError], () -> Int) -> ThreadOps
+
 pub fn thread_ops_unsupported() -> ThreadOps
 
 pub fn wait_caller_main_thread() -> WaitCallerContext
@@ -178,6 +182,7 @@ pub impl Show for ThreadError
 pub struct ThreadOps {
   spawn : (SpawnSpec) -> Result[Int, ThreadError]
   join : (Int) -> Result[Int, ThreadError]
+  try_join : (Int) -> Result[Int?, ThreadError]
   detach : (Int) -> Result[Unit, ThreadError]
   current_thread_id : () -> Int
 }

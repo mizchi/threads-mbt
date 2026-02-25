@@ -127,3 +127,55 @@ test "atomic_wait_i32 guards main-thread blocking semantics" {
     content="Err(Unsupported(\"atomic.wait_i32 is not configured\"))",
   )
 }
+
+///|
+async test "thread_join_async resolves via try_join without blocking" {
+  let platform = multithread_platform(
+    backend_web_worker(),
+    thread_ops(
+      fn(_spec : SpawnSpec) {
+        Err(thread_error_host_failure("thread.spawn is not configured"))
+      },
+      fn(_thread_id : ThreadId) {
+        Err(thread_error_host_failure("thread.join is not configured"))
+      },
+      fn(_thread_id : ThreadId) { Ok(Some(42)) },
+      fn(_thread_id : ThreadId) {
+        Err(thread_error_host_failure("thread.detach is not configured"))
+      },
+      fn() { 0 },
+    ),
+    atomic_ops_unsupported(),
+    mutex_ops_unsupported(),
+  )
+  match thread_join_async(platform, 1) {
+    Ok(value) => assert_eq(value, 42)
+    Err(_) => assert_true(false)
+  }
+}
+
+///|
+async test "thread_join_async yields while try_join is pending" {
+  let platform = multithread_platform(
+    backend_web_worker(),
+    thread_ops(
+      fn(_spec : SpawnSpec) {
+        Err(thread_error_host_failure("thread.spawn is not configured"))
+      },
+      fn(_thread_id : ThreadId) {
+        Err(thread_error_host_failure("thread.join is not configured"))
+      },
+      fn(_thread_id : ThreadId) { Ok(None) },
+      fn(_thread_id : ThreadId) {
+        Err(thread_error_host_failure("thread.detach is not configured"))
+      },
+      fn() { 0 },
+    ),
+    atomic_ops_unsupported(),
+    mutex_ops_unsupported(),
+  )
+  let timed_out = @async.with_timeout_opt(10, () => {
+    thread_join_async(platform, 1, poll_interval_ms=1)
+  })
+  assert_true(timed_out is None)
+}

@@ -23,13 +23,15 @@ extern "js" fn browser_bench_config_int(
 
 ///|
 fn main {
-  let report = @bench.benchmark_all(
-    "web_worker",
-    @lib.multithread_platform_web_worker(),
-    threads=browser_bench_config_int("threads", 8, 1),
-    warmup=browser_bench_config_int("warmup", 2, 0),
-    iterations=browser_bench_config_int("iterations", 10, 1),
-    loops_per_thread=browser_bench_config_int("loops_per_thread", 2_048, 1),
-  )
-  @bench.print_report(report)
+  @async.run_async_main(() => {
+    let report = @bench.benchmark_all_async(
+      "web_worker",
+      @lib.multithread_platform_web_worker(),
+      threads=browser_bench_config_int("threads", 8, 1),
+      warmup=browser_bench_config_int("warmup", 2, 0),
+      iterations=browser_bench_config_int("iterations", 10, 1),
+      loops_per_thread=browser_bench_config_int("loops_per_thread", 2_048, 1),
+    )
+    @bench.print_report(report)
+  })
 }

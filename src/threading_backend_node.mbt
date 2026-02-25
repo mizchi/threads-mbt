@@ -664,6 +664,13 @@ fn thread_ops_node_worker() -> ThreadOps {
     join: fn(thread_id : ThreadId) {
       run_node_value("thread.join", fn() { atomics_node_join(thread_id) })
     },
+    try_join: fn(thread_id : ThreadId) {
+      match
+        run_node_value("thread.try_join", fn() { atomics_node_join(thread_id) }) {
+        Ok(value) => Ok(Some(value))
+        Err(err) => Err(err)
+      }
+    },
     detach: fn(thread_id : ThreadId) {
       run_node_unit("thread.detach", fn() { atomics_node_detach(thread_id) })
     },

@@ -12,6 +12,8 @@ pub fn bench_now_ms() -> UInt64
 
 pub fn benchmark_all(String, @lib.MultithreadPlatform, threads? : Int, warmup? : Int, iterations? : Int, loops_per_thread? : Int) -> ThreadingBenchRunReport
 
+pub async fn benchmark_all_async(String, @lib.MultithreadPlatform, threads? : Int, warmup? : Int, iterations? : Int, loops_per_thread? : Int) -> ThreadingBenchRunReport
+
 pub fn print_report(ThreadingBenchRunReport) -> Unit
 
 // Errors

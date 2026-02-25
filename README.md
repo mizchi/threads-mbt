@@ -2,13 +2,61 @@
 
 MoonBit のマルチスレッド抽象レイヤ実験リポジトリです。
 
-`native / node worker_threads / wasi threads` を同一コントラクトで扱い、
+`native / node worker_threads / browser web worker / wasi threads` を同一コントラクトで扱い、
 共通ワークロードでベンチ比較できる状態を目標にしています。
+
+## 現在できていること
+
+- 契約レイヤ:
+  - `ThreadOps / AtomicOps / MutexOps / PlatformCapabilities` を定義
+  - backend ごとの差分を capability で吸収
+- backend 実装:
+  - `native` (`pthread` + C atomics + mutex)
+  - `node_worker` (`node:worker_threads` + `SharedArrayBuffer` + `Atomics`)
+  - `web_worker` (`Worker` + `SharedArrayBuffer` + `Atomics`)
+  - `wasi_threads` (`wasi::thread-spawn` + shared metadata による擬似 join)
+- join API:
+  - 同期 `thread_join(...)`
+  - 非同期 `thread_join_async(...)` (`try_join` をポーリング)
+- ベンチ:
+  - `spawn_join_overhead / parallel_counter / mutex_contention / entry_dispatch_cost`
+  - `just bench-threading` (native/node/wasi)
+  - `just bench-threading-browser` (Playwright 経由 browser web worker)
+
+## backend 実装状況
+
+| backend | spawn/join/detach | atomics/mutex | 主な join 実装 | 備考 |
+|---|---|---|---|---|
+| `native` | ✅ | ✅ | `pthread_join` | `wait_i32` は `nanosleep` ポーリング |
+| `node_worker` | ✅ | ✅ | worker 完了待ち | main thread の blocking wait は禁止 |
+| `web_worker` | ✅ | ✅ | `try_join` + 完了判定 | browser main は `thread_join_async` 推奨 |
+| `wasi_threads` | ✅ | ✅ | shared metadata 擬似 join | host join API 非依存 |
+
+## 現在の制約
+
+- MoonBit 側の制約:
+  - MoonBit 本体の thread runtime を使わず、FFI backend で抽象している
+  - spawn payload は `entry_id + start_arg` 方式（WASI ABI 寄せ）
+- JS backend (`node_worker` / `web_worker`) の制約:
+  - `atomic.wait_i32(..., timeout_ns=None)` は未対応（`Unsupported`）
+  - `supports_blocking_wait_on_main_thread = false`
+  - main thread で blocking wait を呼ぶと契約レイヤで拒否される
+- browser web worker の制約:
+  - `Worker` / `SharedArrayBuffer` / `Atomics` が必須
+  - 実行環境が要件を満たさない場合は `Unsupported` を返す
+  - main thread inline fallback は廃止済み（実 worker 起動を前提）
+  - browser main での join は `thread_join_async` を使う前提
+- WASI backend の制約:
+  - `thread.join` は擬似 join（shared metadata 上の state/result 待機）
+  - `current_thread_id` は best-effort 実装
+  - 単体 `moon test --target wasm` では import 注入制約があり、
+    実検証は `just test-wasi` を入口にする
 
 ## 主要ドキュメント
 
 - API 契約と設計: `docs/multithread_api_design.md`
 - WASI threads 実行要件: `docs/wasm_threads_requirements.md`
+- ベンチ結果サマリ: `docs/threading_benchmark_report_20260225.md`
 - 進行タスク: `TODO.md`
 
 ## クイックコマンド

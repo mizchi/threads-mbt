@@ -185,6 +185,7 @@ pub fn mutex_ref(state : AtomicI32Ref) -> MutexRef {
 pub struct ThreadOps {
   spawn : (SpawnSpec) -> Result[ThreadId, ThreadError]
   join : (ThreadId) -> Result[Int, ThreadError]
+  try_join : (ThreadId) -> Result[Int?, ThreadError]
   detach : (ThreadId) -> Result[Unit, ThreadError]
   current_thread_id : () -> ThreadId
 }
@@ -277,18 +278,61 @@ fn[T] unsupported_result(message : String) -> Result[T, ThreadError] {
 }
 
 ///|
+pub fn thread_ops(
+  spawn : (SpawnSpec) -> Result[ThreadId, ThreadError],
+  join : (ThreadId) -> Result[Int, ThreadError],
+  try_join : (ThreadId) -> Result[Int?, ThreadError],
+  detach : (ThreadId) -> Result[Unit, ThreadError],
+  current_thread_id : () -> ThreadId,
+) -> ThreadOps {
+  { spawn, join, try_join, detach, current_thread_id }
+}
+
+///|
 pub fn thread_ops_unsupported() -> ThreadOps {
-  {
-    spawn: fn(_spec : SpawnSpec) {
+  thread_ops(
+    fn(_spec : SpawnSpec) {
       unsupported_result("thread.spawn is not configured")
     },
-    join: fn(_thread_id : ThreadId) {
+    fn(_thread_id : ThreadId) {
       unsupported_result("thread.join is not configured")
     },
-    detach: fn(_thread_id : ThreadId) {
+    fn(_thread_id : ThreadId) {
+      unsupported_result("thread.try_join is not configured")
+    },
+    fn(_thread_id : ThreadId) {
       unsupported_result("thread.detach is not configured")
     },
-    current_thread_id: fn() { 0 },
+    fn() { 0 },
+  )
+}
+
+///|
+pub async fn thread_join_async(
+  platform : MultithreadPlatform,
+  thread_id : ThreadId,
+  poll_interval_ms? : Int = 1,
+) -> Result[Int, ThreadError] {
+  if not(platform.capabilities.supports_join) {
+    Err(Unsupported("thread.join is not supported by this backend"))
+  } else if poll_interval_ms < 0 {
+    Err(InvalidArgument("thread.join_async: poll_interval_ms must be >= 0"))
+  } else {
+    loop 0 {
+      i =>
+        match (platform.thread.try_join)(thread_id) {
+          Ok(Some(value)) => break Ok(value)
+          Ok(None) => {
+            if poll_interval_ms == 0 {
+              @async.pause()
+            } else {
+              @async.sleep(poll_interval_ms)
+            }
+            continue i + 1
+          }
+          Err(err) => break Err(err)
+        }
+    }
   }
 }
 

@@ -181,6 +181,15 @@ fn thread_ops_native_c() -> ThreadOps {
     join: fn(thread_id : ThreadId) {
       run_native_value("thread.join", fn() { atomics_native_join(thread_id) })
     },
+    try_join: fn(thread_id : ThreadId) {
+      match
+        run_native_value("thread.try_join", fn() {
+          atomics_native_join(thread_id)
+        }) {
+        Ok(value) => Ok(Some(value))
+        Err(err) => Err(err)
+      }
+    },
     detach: fn(thread_id : ThreadId) {
       run_native_unit("thread.detach", fn() { atomics_native_detach(thread_id) })
     },

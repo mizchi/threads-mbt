@@ -31,6 +31,7 @@ extern "js" fn atomics_web_bootstrap() -> Unit =
   #|   const hasAtomics = typeof Atomics === "object" && Atomics !== null;
   #|   const state = {
   #|     lastError: 0,
+  #|     lastJoinResult: 0,
   #|     nextThreadId: 1,
   #|     threads: new Map(),
   #|     memories: new Map(),
@@ -205,69 +206,15 @@ extern "js" fn atomics_web_bootstrap() -> Unit =
   #|       return 0;
   #|     }
   #|     let sharedBuffer = null;
-  #|     let sharedView = null;
-  #|     let iterations = 0;
   #|     if (entryId === 10 || entryId === 11) {
   #|       const packed = startArg >>> 0;
   #|       const memoryId = packed >>> 20;
-  #|       iterations = packed & ((1 << 20) - 1);
   #|       const memory = state.memories.get(memoryId);
   #|       if (!memory) {
   #|         setError(ERR.INVALID_MEMORY_ID);
   #|         return 0;
   #|       }
   #|       sharedBuffer = memory.buffer;
-  #|       sharedView = memory.view;
-  #|     }
-  #|     if (isMainThread) {
-  #|       let metaBuffer = null;
-  #|       try {
-  #|         metaBuffer = new SharedArrayBuffer(8);
-  #|       } catch (_err) {
-  #|         setError(ERR.THREAD_CREATE_FAILED);
-  #|         return 0;
-  #|       }
-  #|       const meta = new Int32Array(metaBuffer);
-  #|       let result = startArg;
-  #|       if (entryId === 1) {
-  #|         result = startArg + 1;
-  #|       } else if (entryId === 2) {
-  #|         result = startArg * 2;
-  #|       } else if (entryId === 10 && sharedView) {
-  #|         for (let i = 0; i < iterations; i++) {
-  #|           Atomics.add(sharedView, 0, 1);
-  #|         }
-  #|         result = iterations;
-  #|       } else if (entryId === 11 && sharedView) {
-  #|         for (let i = 0; i < iterations; i++) {
-  #|           while (true) {
-  #|             if (Atomics.compareExchange(sharedView, 1, 0, 1) === 0) {
-  #|               break;
-  #|             }
-  #|             const spinUntil = Date.now() + 1;
-  #|             while (Date.now() < spinUntil) {
-  #|             }
-  #|           }
-  #|           const next = (Atomics.load(sharedView, 0) + 1) | 0;
-  #|           Atomics.store(sharedView, 0, next);
-  #|           Atomics.store(sharedView, 1, 0);
-  #|           try {
-  #|             Atomics.notify(sharedView, 1, 1);
-  #|           } catch (_err) {
-  #|           }
-  #|         }
-  #|         result = iterations;
-  #|       }
-  #|       Atomics.store(meta, 1, result | 0);
-  #|       Atomics.store(meta, 0, 1);
-  #|       const threadId = state.nextThreadId++;
-  #|       state.threads.set(threadId, {
-  #|         worker: null,
-  #|         meta,
-  #|         detached: false,
-  #|         workerURL: null,
-  #|       });
-  #|       return threadId;
   #|     }
   #|     if (!WorkerCtor || !hasBlob || !hasObjectURL) {
   #|       setError(ERR.UNSUPPORTED_RUNTIME);
@@ -343,6 +290,34 @@ extern "js" fn atomics_web_bootstrap() -> Unit =
   #|     }
   #|     return threadId;
   #|   };
+  #|   const finalizeJoin = (slot, threadId) => {
+  #|     const result = Atomics.load(slot.meta, 1);
+  #|     state.threads.delete(threadId);
+  #|     revokeWorkerURL(slot);
+  #|     if (slot.worker) {
+  #|       try {
+  #|         slot.worker.terminate();
+  #|       } catch (_err) {
+  #|       }
+  #|     }
+  #|     return result | 0;
+  #|   };
+  #|   const tryJoin = (threadId) => {
+  #|     const slot = state.threads.get(threadId);
+  #|     if (!slot) {
+  #|       setError(ERR.THREAD_NOT_FOUND);
+  #|       return 0;
+  #|     }
+  #|     if (slot.detached) {
+  #|       setError(ERR.THREAD_ALREADY_DETACHED);
+  #|       return 0;
+  #|     }
+  #|     if (Atomics.load(slot.meta, 0) === 0) {
+  #|       return 1;
+  #|     }
+  #|     state.lastJoinResult = finalizeJoin(slot, threadId);
+  #|     return 2;
+  #|   };
   #|   const join = (threadId) => {
   #|     const slot = state.threads.get(threadId);
   #|     if (!slot) {
@@ -370,16 +345,7 @@ extern "js" fn atomics_web_bootstrap() -> Unit =
   #|       while (Date.now() < spinUntil) {
   #|       }
   #|     }
-  #|     const result = Atomics.load(slot.meta, 1);
-  #|     state.threads.delete(threadId);
-  #|     revokeWorkerURL(slot);
-  #|     if (slot.worker) {
-  #|       try {
-  #|         slot.worker.terminate();
-  #|       } catch (_err) {
-  #|       }
-  #|     }
-  #|     return result;
+  #|     return finalizeJoin(slot, threadId);
   #|   };
   #|   const detach = (threadId) => {
   #|     const slot = state.threads.get(threadId);
@@ -408,8 +374,10 @@ extern "js" fn atomics_web_bootstrap() -> Unit =
   #|     clearError,
   #|     errorCode,
   #|     spawn,
+  #|     tryJoin,
   #|     join,
   #|     detach,
+  #|     lastJoinResult: () => state.lastJoinResult | 0,
   #|     currentThreadId: () => (isMainThread ? 0 : 1),
   #|     loadI32: (memoryId, byteLength, offset) => {
   #|       const cell = resolveCell(memoryId, byteLength, offset);
@@ -536,6 +504,18 @@ extern "js" fn atomics_web_spawn(entry_id : Int, start_arg : Int) -> Int =
 extern "js" fn atomics_web_join(thread_id : Int) -> Int =
   #| (thread_id) => {
   #|   return globalThis.__atomics_web_backend.join(thread_id);
+  #| }
+
+///|
+extern "js" fn atomics_web_try_join(thread_id : Int) -> Int =
+  #| (thread_id) => {
+  #|   return globalThis.__atomics_web_backend.tryJoin(thread_id);
+  #| }
+
+///|
+extern "js" fn atomics_web_last_join_result() -> Int =
+  #| () => {
+  #|   return globalThis.__atomics_web_backend.lastJoinResult();
   #| }
 
 ///|
@@ -739,6 +719,23 @@ fn run_web_bool(op_name : String, run : () -> Int) -> Result[Bool, ThreadError] 
 }
 
 ///|
+fn run_web_try_join(thread_id : ThreadId) -> Result[Int?, ThreadError] {
+  atomics_web_bootstrap()
+  atomics_web_error_clear()
+  let status = atomics_web_try_join(thread_id)
+  let code = atomics_web_error_code()
+  if code != 0 {
+    Err(web_error("thread.try_join", code))
+  } else if status == 1 {
+    Ok(None)
+  } else if status == 2 {
+    Ok(Some(atomics_web_last_join_result()))
+  } else {
+    Err(thread_error_host_failure("thread.try_join: invalid status"))
+  }
+}
+
+///|
 fn decode_wait_result_web(code : Int) -> Result[WaitResult, ThreadError] {
   match code {
     0 => Ok(wait_ok())
@@ -774,6 +771,7 @@ fn thread_ops_web_worker() -> ThreadOps {
     join: fn(thread_id : ThreadId) {
       run_web_value("thread.join", fn() { atomics_web_join(thread_id) })
     },
+    try_join: fn(thread_id : ThreadId) { run_web_try_join(thread_id) },
     detach: fn(thread_id : ThreadId) {
       run_web_unit("thread.detach", fn() { atomics_web_detach(thread_id) })
     },

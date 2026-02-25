@@ -132,8 +132,9 @@ thread/atomic backend とは別に、task 同期 API を高レイヤで提供す
 - Deno runtime では `new Worker(url, { type: "module" })` を使って起動
 - atomic memory は `SharedArrayBuffer + Int32Array + Atomics.*` で実装
 - `wait_i32(None)` は `Unsupported`、timeout 指定時は有限ポーリングで実装
-- browser main thread では同期 `join` の制約を吸収するため、
-  `spawn/join` は inline 実行フォールバックを持つ（API互換優先）
+- browser main thread でも `spawn` は実 Worker 起動を前提にする
+  （`Worker` がない環境は `Unsupported`）
+- browser main thread の待機は `thread_join_async` + `try_join` ポーリングを推奨
 - 非 js target 向けに `src/threading_backend_web_worker_stub.mbt` を配置
 - `scripts/run_threading_bench_browser.sh`（`just bench-threading-browser`）で
   Playwright E2E ベンチを実行可能
