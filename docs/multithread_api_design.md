@@ -214,8 +214,8 @@ thread/atomic backend とは別に、task 同期 API を高レイヤで提供す
   - `supports_detach = true`
   - `supports_wait_timeout = true`
   - `supports_blocking_wait_on_main_thread = false`
-- WASI threads (current assumption):
-  - `supports_join = false`（runtime 依存のため契約上は保守的に false）
+- WASI threads (current implementation):
+  - `supports_join = true`（shared join metadata + wait/notify による擬似 join）
   - `supports_detach = true`
   - `supports_wait_timeout = true`
   - `supports_blocking_wait_on_main_thread = true`
