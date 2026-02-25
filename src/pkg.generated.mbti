@@ -23,8 +23,6 @@ pub fn backend_web_worker() -> ThreadBackendKind
 
 pub fn default_capabilities_for_backend(ThreadBackendKind) -> PlatformCapabilities
 
-pub fn fib(Int) -> Int64
-
 pub fn multithread_platform(ThreadBackendKind, ThreadOps, AtomicOps, MutexOps, capabilities? : PlatformCapabilities) -> MultithreadPlatform
 
 pub fn multithread_platform_auto() -> MultithreadPlatform
@@ -60,8 +58,6 @@ pub fn shared_start_arg_encode(Int, Int) -> Result[Int, ThreadError]
 pub fn spawn_options(detached? : Bool, stack_size? : Int, name? : String) -> SpawnOptions
 
 pub fn spawn_spec(Int, Int, options? : SpawnOptions) -> SpawnSpec
-
-pub fn sum(data~ : Array[Int], start? : Int, length? : Int) -> Int
 
 pub fn task_cond() -> @cond_var.Cond
 

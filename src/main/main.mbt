@@ -1,4 +1,5 @@
 ///|
 fn main noraise {
-  10 |> @threads.fib |> println
+  let _ = @threads.spawn_spec(1, 10)
+  println("ok")
 }
