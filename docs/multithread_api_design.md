@@ -151,10 +151,14 @@ thread/atomic backend とは別に、task 同期 API を高レイヤで提供す
 - `src/threading_backend_wasi.mbt` で `multithread_platform_wasi_threads()` を公開
 - `thread.spawn` は `entry_id/start_arg` を shared metadata に encode して
   `wasi::thread-spawn` に渡す実装
-- `thread.detach` は no-op 成功、`thread.join` は unsupported（capability でも禁止）
+- `thread.detach` は shared join state を consumed に更新する実装
+- `thread.join` は shared join state/result を `memory.atomic.wait32/notify` で待機する
+  擬似 join 実装（host join API には依存しない）
 - `wasi_thread_start_bind(tid, start_arg)` で worker 文脈を bind し、
   `current_thread_id` から `tid` を取得可能
   （runtime metadata page 上の atomic cell による best-effort 実装）
+- worker は終了時に `wasi_thread_complete(start_arg, result)` を呼び、
+  join waiter に結果を publish する
 - `wasi_thread_start_decode_entry_id/start_arg` で worker 側 dispatch payload を復元
 - `AtomicOps` は `extern "wasm"` の `i32.atomic.*` / `memory.atomic.*` で最小実装
 - `MutexOps` は CAS + `memory.atomic.wait32/notify` で最小実装

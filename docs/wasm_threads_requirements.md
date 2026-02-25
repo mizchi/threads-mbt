@@ -71,13 +71,17 @@ moon -q build src/threading_bench_wasm --target wasm
 ## backend 実装メモ（現状）
 
 - `thread.spawn`: `wasi::thread-spawn` 経由
-- `thread.join`: `Unsupported`（契約上も `supports_join=false`）
-- `thread.detach`: no-op 成功
+- `thread.join`: 擬似 join 実装（shared metadata 上の state/result を wait/notify）
+- `thread.detach`: shared join state を consumed に更新
 - `current_thread_id`: best-effort（runtime meta page 上の atomic cell）
+- worker 側の `wasi_thread_start` では、終了時に
+  `@lib.wasi_thread_complete(start_arg, result)` を呼ぶ必要がある
+  （これを呼ばないと `thread.join` は完了しない）
 
 shared memory layout（WASI backend）:
 
-- page 61: runtime metadata（`current_thread_id` best-effort cell）
+- page 60: runtime metadata（`current_thread_id` best-effort cell）
+- page 61: join metadata（state/result テーブル）
 - page 62: allocator metadata（lock/count/next_free/entries）
 - page 63: spawn metadata（counter + payload slots）
 - page 64+: allocator data pages

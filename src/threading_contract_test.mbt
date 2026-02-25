@@ -86,13 +86,17 @@ test "backend default capabilities are explicit" {
   assert_eq(web.supports_blocking_wait_on_main_thread, false)
 
   let wasi = default_capabilities_for_backend(backend_wasi_threads())
-  assert_eq(wasi.supports_join, false)
+  assert_eq(wasi.supports_join, true)
 }
 
 ///|
 test "thread_join checks capability before backend op" {
-  let platform = multithread_platform_unsupported(
-    backend_kind=backend_wasi_threads(),
+  let platform = multithread_platform(
+    backend_wasi_threads(),
+    thread_ops_unsupported(),
+    atomic_ops_unsupported(),
+    mutex_ops_unsupported(),
+    capabilities=platform_capabilities(supports_join=false),
   )
   inspect(
     thread_join(platform, 1),

@@ -233,6 +233,7 @@ pub fn wasi_thread_start(tid : Int, start_arg : Int) -> Unit {
       }
       _ => {
         let delta = run_entry(decoded_entry_id, decoded_start_arg)
+        @lib.wasi_thread_complete(start_arg, delta)
         let _ = raw_atomic_add_i32(shared_slot0_counter_ptr(), delta)
         let _ = raw_atomic_notify(shared_slot0_counter_ptr(), 65_535)
         ()
@@ -274,10 +275,24 @@ fn main {
   assert_int(@lib.wasi_current_thread_id(), 7)
   @lib.wasi_thread_start_bind(0, 0)
   assert_int(@lib.wasi_current_thread_id(), 0)
+  expect(platform.capabilities.supports_join)
 
-  let _ = (platform.thread.spawn)(@lib.spawn_spec(0, 1)).unwrap()
-  let _ = (platform.thread.spawn)(@lib.spawn_spec(1, 2)).unwrap()
-  let _ = (platform.thread.spawn)(@lib.spawn_spec(2, 3)).unwrap()
+  let thread_0 = (platform.thread.spawn)(@lib.spawn_spec(0, 1)).unwrap()
+  let thread_1 = (platform.thread.spawn)(@lib.spawn_spec(1, 2)).unwrap()
+  let thread_2 = (platform.thread.spawn)(@lib.spawn_spec(2, 3)).unwrap()
+
+  match @lib.thread_join(platform, thread_0) {
+    Ok(value) => assert_int(value, 1)
+    Err(_) => expect(false)
+  }
+  match @lib.thread_join(platform, thread_1) {
+    Ok(value) => assert_int(value, 3)
+    Err(_) => expect(false)
+  }
+  match @lib.thread_join(platform, thread_2) {
+    Ok(value) => assert_int(value, 6)
+    Err(_) => expect(false)
+  }
 
   expect(wait_until(platform, counter_addr, 10))
   expect(wait_until_non_zero(platform, tid_addr))

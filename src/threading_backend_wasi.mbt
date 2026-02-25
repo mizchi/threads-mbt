@@ -48,12 +48,47 @@ fn wasi_page_bytes() -> Int {
 
 ///|
 fn wasi_runtime_meta_page() -> Int {
-  61
+  60
 }
 
 ///|
 fn wasi_current_tid_ptr() -> Int {
   wasi_runtime_meta_page() * wasi_page_bytes()
+}
+
+///|
+fn wasi_join_meta_page() -> Int {
+  61
+}
+
+///|
+fn wasi_join_meta_base_ptr() -> Int {
+  wasi_join_meta_page() * wasi_page_bytes()
+}
+
+///|
+fn wasi_join_meta_end_addr() -> Int {
+  (wasi_join_meta_page() + 1) * wasi_page_bytes()
+}
+
+///|
+fn wasi_join_entry_ptr(slot : Int) -> Int {
+  wasi_join_meta_base_ptr() + slot * 8
+}
+
+///|
+fn wasi_join_state_running() -> Int {
+  1
+}
+
+///|
+fn wasi_join_state_done() -> Int {
+  2
+}
+
+///|
+fn wasi_join_state_consumed() -> Int {
+  3
 }
 
 ///|
@@ -158,6 +193,22 @@ fn ceil_div(numer : Int, denom : Int) -> Int {
 }
 
 ///|
+fn ensure_wasi_memory_capacity_raw(end_addr : Int) -> Bool {
+  if end_addr <= 0 {
+    false
+  } else {
+    let required_pages = ceil_div(end_addr, wasi_page_bytes())
+    let current_pages = wasi_memory_size_pages()
+    if current_pages < required_pages {
+      let delta_pages = required_pages - current_pages
+      wasi_memory_grow_pages(delta_pages) >= 0
+    } else {
+      true
+    }
+  }
+}
+
+///|
 fn wasi_spawn_error(code : Int) -> ThreadError {
   let errno = -code
   if errno == 48 {
@@ -176,6 +227,137 @@ fn is_wasi_spawn_payload_ptr(encoded_start_arg : Int) -> Bool {
   encoded_start_arg >= payload_min &&
   encoded_start_arg + 8 <= payload_max &&
   (encoded_start_arg - payload_min) % 8 == 0
+}
+
+///|
+fn decode_wasi_spawn_slot_raw(encoded_start_arg : Int) -> Int {
+  if is_wasi_spawn_payload_ptr(encoded_start_arg) {
+    (encoded_start_arg - (wasi_spawn_meta_counter_ptr() + 4)) / 8
+  } else {
+    -1
+  }
+}
+
+///|
+fn decode_wasi_spawn_slot(encoded_start_arg : Int) -> Result[Int, ThreadError] {
+  let slot = decode_wasi_spawn_slot_raw(encoded_start_arg)
+  if slot >= 0 {
+    Ok(slot)
+  } else {
+    Err(InvalidArgument("thread.spawn: invalid encoded start argument"))
+  }
+}
+
+///|
+fn ensure_wasi_join_meta_capacity(
+  op_name : String,
+) -> Result[Unit, ThreadError] {
+  ensure_wasi_memory_capacity(wasi_join_meta_end_addr(), op_name)
+}
+
+///|
+fn initialize_wasi_join_entry(
+  encoded_start_arg : Int,
+  detached : Bool,
+) -> Result[Int, ThreadError] {
+  match decode_wasi_spawn_slot(encoded_start_arg) {
+    Ok(slot) =>
+      if slot < 0 || slot >= wasi_spawn_meta_max_slots() {
+        Err(InvalidArgument("thread.spawn: invalid join slot"))
+      } else {
+        match ensure_wasi_join_meta_capacity("thread.spawn") {
+          Ok(_) => {
+            let state_ptr = wasi_join_entry_ptr(slot)
+            let _ = wasi_atomic_store_i32_raw(state_ptr + 4, 0)
+            let _ = wasi_atomic_store_i32_raw(
+              state_ptr,
+              if detached {
+                wasi_join_state_consumed()
+              } else {
+                wasi_join_state_running()
+              },
+            )
+            Ok(slot + 1)
+          }
+          Err(err) => Err(err)
+        }
+      }
+    Err(err) => Err(err)
+  }
+}
+
+///|
+fn clear_wasi_join_entry(thread_id : ThreadId) -> Unit {
+  if thread_id > 0 && thread_id <= wasi_spawn_meta_max_slots() {
+    let slot = thread_id - 1
+    match ensure_wasi_join_meta_capacity("thread.spawn") {
+      Ok(_) => {
+        let state_ptr = wasi_join_entry_ptr(slot)
+        let _ = wasi_atomic_store_i32_raw(state_ptr + 4, 0)
+        let _ = wasi_atomic_store_i32_raw(state_ptr, 0)
+        let _ = wasi_atomic_notify_raw(state_ptr, 65_535)
+        ()
+      }
+      Err(_) => ()
+    }
+  } else {
+    ()
+  }
+}
+
+///|
+fn resolve_wasi_join_entry(
+  thread_id : ThreadId,
+  op_name : String,
+) -> Result[Int, ThreadError] {
+  if thread_id <= 0 {
+    Err(InvalidArgument(op_name + ": thread_id must be > 0"))
+  } else {
+    let slot = thread_id - 1
+    if slot >= wasi_spawn_meta_max_slots() {
+      Err(InvalidArgument(op_name + ": thread_id is out of join range"))
+    } else {
+      match ensure_wasi_join_meta_capacity(op_name) {
+        Ok(_) => Ok(wasi_join_entry_ptr(slot))
+        Err(err) => Err(err)
+      }
+    }
+  }
+}
+
+///|
+fn thread_join_state_invalid(op_name : String) -> ThreadError {
+  InvalidArgument(op_name + ": thread is detached or already joined")
+}
+
+///|
+fn wait_wasi_join_done(state_ptr : Int) -> Result[Unit, ThreadError] {
+  loop 0 {
+    i =>
+      if i >= 1_000_000 {
+        break Err(thread_error_host_failure("thread.join: wait loop overflow"))
+      } else {
+        let state = wasi_atomic_load_i32_raw(state_ptr)
+        if state == 0 {
+          break Err(InvalidArgument("thread.join: thread not found"))
+        } else if state == wasi_join_state_running() {
+          let _ = wasi_atomic_wait_i32_raw(
+            state_ptr,
+            wasi_join_state_running(),
+            -1L,
+          )
+          continue i + 1
+        } else if state == wasi_join_state_done() {
+          break Ok(())
+        } else if state == wasi_join_state_consumed() {
+          break Err(thread_join_state_invalid("thread.join"))
+        } else {
+          break Err(
+            thread_error_host_failure("thread.join: invalid join state"),
+          )
+        }
+      }
+  }
 }
 
 ///|
@@ -243,6 +425,27 @@ pub fn wasi_current_thread_id() -> Int {
     wasi_atomic_load_i32_raw(wasi_current_tid_ptr())
   } else {
     0
+  }
+}
+
+///|
+pub fn wasi_thread_complete(encoded_start_arg : Int, result : Int) -> Unit {
+  let slot = decode_wasi_spawn_slot_raw(encoded_start_arg)
+  if slot < 0 || slot >= wasi_spawn_meta_max_slots() {
+    ()
+  } else if not(ensure_wasi_memory_capacity_raw(wasi_join_meta_end_addr())) {
+    ()
+  } else {
+    let state_ptr = wasi_join_entry_ptr(slot)
+    let state = wasi_atomic_load_i32_raw(state_ptr)
+    if state == wasi_join_state_running() {
+      let _ = wasi_atomic_store_i32_raw(state_ptr + 4, result)
+      let _ = wasi_atomic_store_i32_raw(state_ptr, wasi_join_state_done())
+      let _ = wasi_atomic_notify_raw(state_ptr, 65_535)
+      ()
+    } else {
+      ()
+    }
   }
 }
 
@@ -421,27 +624,132 @@ fn thread_ops_wasi_threads() -> ThreadOps {
   {
     spawn: fn(spec : SpawnSpec) {
       match encode_wasi_spawn_spec(spec) {
-        Ok(encoded_start_arg) => {
-          let thread_id = wasi_thread_spawn(encoded_start_arg)
-          if thread_id > 0 {
-            Ok(thread_id)
-          } else if thread_id < 0 {
-            Err(wasi_spawn_error(thread_id))
-          } else {
-            Err(
-              thread_error_host_failure(
-                "thread.spawn: wasi thread-spawn returned invalid thread id 0",
-              ),
-            )
+        Ok(encoded_start_arg) =>
+          match
+            initialize_wasi_join_entry(encoded_start_arg, spec.options.detached) {
+            Ok(pseudo_thread_id) => {
+              let host_thread_id = wasi_thread_spawn(encoded_start_arg)
+              if host_thread_id > 0 {
+                Ok(pseudo_thread_id)
+              } else if host_thread_id < 0 {
+                clear_wasi_join_entry(pseudo_thread_id)
+                Err(wasi_spawn_error(host_thread_id))
+              } else {
+                clear_wasi_join_entry(pseudo_thread_id)
+                Err(
+                  thread_error_host_failure(
+                    "thread.spawn: wasi thread-spawn returned invalid thread id 0",
+                  ),
+                )
+              }
+            }
+            Err(err) => Err(err)
           }
+        Err(err) => Err(err)
+      }
+    },
+    join: fn(thread_id : ThreadId) {
+      match resolve_wasi_join_entry(thread_id, "thread.join") {
+        Ok(state_ptr) =>
+          match wait_wasi_join_done(state_ptr) {
+            Ok(_) => {
+              let result = wasi_atomic_load_i32_raw(state_ptr + 4)
+              let consumed = loop 0 {
+                i =>
+                  if i >= 1024 {
+                    break Err(
+                      thread_error_host_failure(
+                        "thread.join: failed to mark join state consumed",
+                      ),
+                    )
+                  } else {
+                    let prev = wasi_atomic_compare_exchange_i32_raw(
+                      state_ptr,
+                      wasi_join_state_done(),
+                      wasi_join_state_consumed(),
+                    )
+                    if prev == wasi_join_state_done() {
+                      break Ok(())
+                    } else if prev == wasi_join_state_consumed() {
+                      break Err(thread_join_state_invalid("thread.join"))
+                    } else if prev == wasi_join_state_running() {
+                      let _ = wasi_atomic_wait_i32_raw(
+                        state_ptr,
+                        wasi_join_state_running(),
+                        -1L,
+                      )
+                      continue i + 1
+                    } else if prev == 0 {
+                      break Err(
+                        InvalidArgument("thread.join: thread not found"),
+                      )
+                    } else {
+                      break Err(
+                        thread_error_host_failure(
+                          "thread.join: invalid join state",
+                        ),
+                      )
+                    }
+                  }
+              }
+              match consumed {
+                Ok(_) => Ok(result)
+                Err(err) => Err(err)
+              }
+            }
+            Err(err) => Err(err)
+          }
+        Err(err) => Err(err)
+      }
+    },
+    detach: fn(thread_id : ThreadId) {
+      match resolve_wasi_join_entry(thread_id, "thread.detach") {
+        Ok(state_ptr) => {
+          let detached = loop 0 {
+            i =>
+              if i >= 1024 {
+                break Err(
+                  thread_error_host_failure(
+                    "thread.detach: failed to mark detach state",
+                  ),
+                )
+              } else {
+                let state = wasi_atomic_load_i32_raw(state_ptr)
+                if state == 0 {
+                  break Err(InvalidArgument("thread.detach: thread not found"))
+                } else if state == wasi_join_state_consumed() {
+                  break Err(
+                    InvalidArgument(
+                      "thread.detach: thread is already detached or joined",
+                    ),
+                  )
+                } else if state == wasi_join_state_running() ||
+                  state == wasi_join_state_done() {
+                  let prev = wasi_atomic_compare_exchange_i32_raw(
+                    state_ptr,
+                    state,
+                    wasi_join_state_consumed(),
+                  )
+                  if prev == state {
+                    let _ = wasi_atomic_notify_raw(state_ptr, 65_535)
+                    break Ok(())
+                  } else {
+                    continue i + 1
+                  }
+                } else {
+                  break Err(
+                    thread_error_host_failure(
+                      "thread.detach: invalid join state",
+                    ),
+                  )
+                }
+              }
+          }
+          detached
         }
         Err(err) => Err(err)
       }
     },
-    join: fn(_thread_id : ThreadId) {
-      Err(Unsupported("thread.join is not supported by wasi threads backend"))
-    },
-    detach: fn(_thread_id : ThreadId) { Ok(()) },
     current_thread_id: fn() { wasi_current_thread_id() },
   }
 }

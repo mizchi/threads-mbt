@@ -247,7 +247,7 @@ pub fn web_worker_capabilities() -> PlatformCapabilities {
 
 ///|
 pub fn wasi_threads_capabilities() -> PlatformCapabilities {
-  platform_capabilities(supports_join=false)
+  platform_capabilities()
 }
 
 ///|

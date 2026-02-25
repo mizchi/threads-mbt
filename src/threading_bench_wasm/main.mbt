@@ -296,6 +296,7 @@ pub fn wasi_thread_start(tid : Int, start_arg : Int) -> Unit {
       @lib.wasi_thread_start_decode_entry_id(start_arg),
       @lib.wasi_thread_start_decode_start_arg(start_arg),
     )
+    @lib.wasi_thread_complete(start_arg, delta)
     let _ = raw_atomic_add_i32(shared_counter_ptr(), delta)
     let _ = raw_atomic_notify(shared_counter_ptr(), 65_535)
     ()
