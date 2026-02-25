@@ -58,6 +58,10 @@ test-wasi:
 bench-threading:
     ./scripts/run_threading_bench.sh
 
+# Run browser WebWorker benchmark via Playwright and save JSON result
+bench-threading-browser:
+    ./scripts/run_threading_bench_browser.sh
+
 # Compare two benchmark result files (defaults to latest two)
 bench-threading-compare:
     ./scripts/compare_threading_bench_results.sh

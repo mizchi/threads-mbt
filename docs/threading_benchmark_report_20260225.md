@@ -44,4 +44,5 @@ just bench-threading
 
 1. `node_worker` の worker 起動コストを下げる（worker pool 化の検討）。
 2. `wasi_threads` の `mutex_contention` 改善（lock wait 戦略の調整）。
-3. ブラウザ WebWorker は別タスクとして Playwright E2E ベンチを追加する。
+3. ブラウザ WebWorker の Playwright E2E ベンチを継続改善する
+   （`just bench-threading-browser`、main-thread inline fallback の削減）。

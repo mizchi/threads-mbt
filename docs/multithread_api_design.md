@@ -132,7 +132,11 @@ thread/atomic backend とは別に、task 同期 API を高レイヤで提供す
 - Deno runtime では `new Worker(url, { type: "module" })` を使って起動
 - atomic memory は `SharedArrayBuffer + Int32Array + Atomics.*` で実装
 - `wait_i32(None)` は `Unsupported`、timeout 指定時は有限ポーリングで実装
+- browser main thread では同期 `join` の制約を吸収するため、
+  `spawn/join` は inline 実行フォールバックを持つ（API互換優先）
 - 非 js target 向けに `src/threading_backend_web_worker_stub.mbt` を配置
+- `scripts/run_threading_bench_browser.sh`（`just bench-threading-browser`）で
+  Playwright E2E ベンチを実行可能
 
 ### Spike D: WASI Threads backend
 
@@ -173,8 +177,12 @@ thread/atomic backend とは別に、task 同期 API を高レイヤで提供す
 
 ## Benchmark Policy
 
-- 実行入口は `scripts/run_threading_bench.sh`（`just bench-threading`）に固定
-- 比較対象 backend は `native / node_worker / wasi_threads`
+- 実行入口:
+  - `scripts/run_threading_bench.sh`（`just bench-threading`）
+  - `scripts/run_threading_bench_browser.sh`（`just bench-threading-browser`）
+- 比較対象 backend:
+  - `native / node_worker / wasi_threads`（CLI ベンチ）
+  - `web_worker`（Playwright 経由ブラウザ E2E ベンチ）
 - シナリオは 4 種を共通採用:
   - `spawn_join_overhead`
   - `parallel_counter`
@@ -185,7 +193,9 @@ thread/atomic backend とは別に、task 同期 API を高レイヤで提供す
   - measurement は 3 回以上実行
   - `mean/median/p95/min/max` を保存
   - checksum を同時に保存して結果整合性を確認
-- 結果保存先: `benchmarks/results/YYYYMMDD-HHMMSS.json`
+- 結果保存先:
+  - `benchmarks/results/YYYYMMDD-HHMMSS.json`（CLI）
+  - `benchmarks/results/YYYYMMDD-HHMMSS-browser.json`（browser E2E）
 - 差分比較: `scripts/compare_threading_bench_results.sh`
 
 ## Evaluation Axes

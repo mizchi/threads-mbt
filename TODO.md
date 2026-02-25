@@ -58,7 +58,7 @@
 - [x] native (`--target native`)
 - [x] node worker (`--target js` + Node runtime)
 - [x] wasi threads (`--target wasm` + wasmtime flags)
-- [x] web worker は別タスクでブラウザ E2E ベンチとして分離検討
+- [x] web worker のブラウザ E2E ベンチ（Playwright）を追加
 
 ## ベンチ実行・保存ルール
 

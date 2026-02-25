@@ -25,9 +25,13 @@ just experimental-wasi-backend-probe
 
 ```bash
 just bench-threading
+just bench-threading-browser
 ```
 
-結果は `benchmarks/results/YYYYMMDD-HHMMSS.json` に保存されます。
+結果は `benchmarks/results/` に保存されます。
+
+- `just bench-threading`: `YYYYMMDD-HHMMSS.json`
+- `just bench-threading-browser`: `YYYYMMDD-HHMMSS-browser.json`
 
 主な環境変数:
 
@@ -36,6 +40,8 @@ just bench-threading
 - `ATOMICS_BENCH_RUNS` (default: `5`, `>=3`)
 - `ATOMICS_BENCH_LOOPS` (default: `2048`)
 - `ATOMICS_BENCH_INNER_ITERATIONS` (default: `16`)
+- `ATOMICS_BENCH_BROWSER_HEADLESS` (default: `true`)
+- `ATOMICS_BENCH_BROWSER_TIMEOUT_MS` (default: `120000`)
 
 例:
 
@@ -48,6 +54,10 @@ ATOMICS_BENCH_THREADS=4 ATOMICS_BENCH_WARMUP=1 ATOMICS_BENCH_RUNS=3 ATOMICS_BENC
 ```bash
 just bench-threading-compare
 ```
+
+ブラウザベンチ (`just bench-threading-browser`) は Playwright Chromium を使い、
+`Cross-Origin-Opener-Policy` / `Cross-Origin-Embedder-Policy` を付与した
+ローカルサーバで実行します。
 
 ## WASI 実行フラグ
 

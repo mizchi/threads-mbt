@@ -48,11 +48,45 @@ extern "js" fn atomics_web_bootstrap() -> Unit =
   #|   const meta = new Int32Array(data.meta_buffer);
   #|   const entryId = data.entry_id | 0;
   #|   const startArg = data.start_arg | 0;
+  #|   const packed = startArg >>> 0;
+  #|   const iterations = packed & ((1 << 20) - 1);
+  #|   const sharedView = data.shared_buffer
+  #|     ? new Int32Array(data.shared_buffer)
+  #|     : null;
   #|   let result = startArg;
   #|   if (entryId === 1) {
   #|     result = startArg + 1;
   #|   } else if (entryId === 2) {
   #|     result = startArg * 2;
+  #|   } else if (entryId === 10 && sharedView) {
+  #|     for (let i = 0; i < iterations; i++) {
+  #|       Atomics.add(sharedView, 0, 1);
+  #|     }
+  #|     result = iterations;
+  #|   } else if (entryId === 11 && sharedView) {
+  #|     for (let i = 0; i < iterations; i++) {
+  #|       while (true) {
+  #|         if (Atomics.compareExchange(sharedView, 1, 0, 1) === 0) {
+  #|           break;
+  #|         }
+  #|         try {
+  #|           Atomics.wait(sharedView, 1, 1, 1);
+  #|           continue;
+  #|         } catch (_err) {
+  #|         }
+  #|         const spinUntil = Date.now() + 1;
+  #|         while (Date.now() < spinUntil) {
+  #|         }
+  #|       }
+  #|       const next = (Atomics.load(sharedView, 0) + 1) | 0;
+  #|       Atomics.store(sharedView, 0, next);
+  #|       Atomics.store(sharedView, 1, 0);
+  #|       try {
+  #|         Atomics.notify(sharedView, 1, 1);
+  #|       } catch (_err) {
+  #|       }
+  #|     }
+  #|     result = iterations;
   #|   }
   #|   Atomics.store(meta, 1, result | 0);
   #|   Atomics.store(meta, 0, 1);
@@ -166,7 +200,76 @@ extern "js" fn atomics_web_bootstrap() -> Unit =
   #|     return 2;
   #|   };
   #|   const spawn = (entryId, startArg) => {
-  #|     if (!WorkerCtor || !hasBlob || !hasObjectURL || !hasSAB || !hasAtomics) {
+  #|     if (!hasSAB || !hasAtomics) {
+  #|       setError(ERR.UNSUPPORTED_RUNTIME);
+  #|       return 0;
+  #|     }
+  #|     let sharedBuffer = null;
+  #|     let sharedView = null;
+  #|     let iterations = 0;
+  #|     if (entryId === 10 || entryId === 11) {
+  #|       const packed = startArg >>> 0;
+  #|       const memoryId = packed >>> 20;
+  #|       iterations = packed & ((1 << 20) - 1);
+  #|       const memory = state.memories.get(memoryId);
+  #|       if (!memory) {
+  #|         setError(ERR.INVALID_MEMORY_ID);
+  #|         return 0;
+  #|       }
+  #|       sharedBuffer = memory.buffer;
+  #|       sharedView = memory.view;
+  #|     }
+  #|     if (isMainThread) {
+  #|       let metaBuffer = null;
+  #|       try {
+  #|         metaBuffer = new SharedArrayBuffer(8);
+  #|       } catch (_err) {
+  #|         setError(ERR.THREAD_CREATE_FAILED);
+  #|         return 0;
+  #|       }
+  #|       const meta = new Int32Array(metaBuffer);
+  #|       let result = startArg;
+  #|       if (entryId === 1) {
+  #|         result = startArg + 1;
+  #|       } else if (entryId === 2) {
+  #|         result = startArg * 2;
+  #|       } else if (entryId === 10 && sharedView) {
+  #|         for (let i = 0; i < iterations; i++) {
+  #|           Atomics.add(sharedView, 0, 1);
+  #|         }
+  #|         result = iterations;
+  #|       } else if (entryId === 11 && sharedView) {
+  #|         for (let i = 0; i < iterations; i++) {
+  #|           while (true) {
+  #|             if (Atomics.compareExchange(sharedView, 1, 0, 1) === 0) {
+  #|               break;
+  #|             }
+  #|             const spinUntil = Date.now() + 1;
+  #|             while (Date.now() < spinUntil) {
+  #|             }
+  #|           }
+  #|           const next = (Atomics.load(sharedView, 0) + 1) | 0;
+  #|           Atomics.store(sharedView, 0, next);
+  #|           Atomics.store(sharedView, 1, 0);
+  #|           try {
+  #|             Atomics.notify(sharedView, 1, 1);
+  #|           } catch (_err) {
+  #|           }
+  #|         }
+  #|         result = iterations;
+  #|       }
+  #|       Atomics.store(meta, 1, result | 0);
+  #|       Atomics.store(meta, 0, 1);
+  #|       const threadId = state.nextThreadId++;
+  #|       state.threads.set(threadId, {
+  #|         worker: null,
+  #|         meta,
+  #|         detached: false,
+  #|         workerURL: null,
+  #|       });
+  #|       return threadId;
+  #|     }
+  #|     if (!WorkerCtor || !hasBlob || !hasObjectURL) {
   #|       setError(ERR.UNSUPPORTED_RUNTIME);
   #|       return 0;
   #|     }
@@ -226,6 +329,7 @@ extern "js" fn atomics_web_bootstrap() -> Unit =
   #|         entry_id: entryId | 0,
   #|         start_arg: startArg | 0,
   #|         meta_buffer: metaBuffer,
+  #|         shared_buffer: sharedBuffer,
   #|       });
   #|     } catch (_err) {
   #|       state.threads.delete(threadId);
@@ -269,9 +373,11 @@ extern "js" fn atomics_web_bootstrap() -> Unit =
   #|     const result = Atomics.load(slot.meta, 1);
   #|     state.threads.delete(threadId);
   #|     revokeWorkerURL(slot);
-  #|     try {
-  #|       slot.worker.terminate();
-  #|     } catch (_err) {
+  #|     if (slot.worker) {
+  #|       try {
+  #|         slot.worker.terminate();
+  #|       } catch (_err) {
+  #|       }
   #|     }
   #|     return result;
   #|   };
@@ -289,9 +395,11 @@ extern "js" fn atomics_web_bootstrap() -> Unit =
   #|     if (Atomics.load(slot.meta, 0) !== 0) {
   #|       state.threads.delete(threadId);
   #|       revokeWorkerURL(slot);
-  #|       try {
-  #|         slot.worker.terminate();
-  #|       } catch (_err) {
+  #|       if (slot.worker) {
+  #|         try {
+  #|           slot.worker.terminate();
+  #|         } catch (_err) {
+  #|         }
   #|       }
   #|     }
   #|     return 1;
