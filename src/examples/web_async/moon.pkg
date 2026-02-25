@@ -1,0 +1,12 @@
+import {
+  "mizchi/lib" @lib,
+  "moonbitlang/async" @async,
+}
+
+options(
+  "is-main": true,
+  targets: {
+    "main.mbt": [ "js" ],
+    "main_stub.mbt": [ "native", "wasm", "wasm-gc" ],
+  },
+)

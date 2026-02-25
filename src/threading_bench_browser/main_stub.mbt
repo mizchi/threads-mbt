@@ -1,7 +1,7 @@
 ///|
 fn main noraise {
   let _ = @lib.fib(1)
-  let _ = @bench.bench_now_ms()
+  @bench.bench_package_touch()
   let _ = @async.is_being_cancelled()
   ()
 }

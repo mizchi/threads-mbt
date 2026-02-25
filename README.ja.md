@@ -78,6 +78,15 @@ just bench-threading
 just bench-threading-browser
 ```
 
+## Examples
+
+- 例の一覧: `examples/README.md`
+- 実行可能パッケージ:
+  - `src/examples/node_basic`
+  - `src/examples/shared_counter`
+  - `src/examples/web_async`
+  - `src/examples/wasi_dispatch`
+
 結果は `benchmarks/results/` に保存されます。
 
 - `just bench-threading`: `YYYYMMDD-HHMMSS.json`

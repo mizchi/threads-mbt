@@ -1,0 +1,7 @@
+import {
+  "mizchi/lib" @lib,
+}
+
+options(
+  "is-main": true,
+)

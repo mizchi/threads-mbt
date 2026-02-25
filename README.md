@@ -78,6 +78,15 @@ just bench-threading
 just bench-threading-browser
 ```
 
+## Examples
+
+- Example index: `examples/README.md`
+- Runnable packages:
+  - `src/examples/node_basic`
+  - `src/examples/shared_counter`
+  - `src/examples/web_async`
+  - `src/examples/wasi_dispatch`
+
 Results are saved in `benchmarks/results/`.
 
 - `just bench-threading`: `YYYYMMDD-HHMMSS.json`

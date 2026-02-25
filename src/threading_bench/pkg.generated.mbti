@@ -10,6 +10,8 @@ pub fn bench_config_from_args(Array[String], default_threads? : Int, default_war
 
 pub fn bench_now_ms() -> UInt64
 
+pub fn bench_package_touch() -> Unit
+
 pub fn benchmark_all(String, @lib.MultithreadPlatform, threads? : Int, warmup? : Int, iterations? : Int, loops_per_thread? : Int) -> ThreadingBenchRunReport
 
 pub async fn benchmark_all_async(String, @lib.MultithreadPlatform, threads? : Int, warmup? : Int, iterations? : Int, loops_per_thread? : Int) -> ThreadingBenchRunReport

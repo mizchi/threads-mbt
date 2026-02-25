@@ -1,4 +1,9 @@
 ///|
+pub fn bench_package_touch() -> Unit {
+  ()
+}
+
+///|
 fn main {
   let config = bench_config_from_args(@env.args())
   let report = benchmark_all(

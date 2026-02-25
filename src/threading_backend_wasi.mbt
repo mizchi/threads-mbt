@@ -717,60 +717,56 @@ fn thread_ops_wasi_threads() -> ThreadOps {
       }
     },
     try_join: fn(thread_id : ThreadId) {
-      match
-        match resolve_wasi_join_entry(thread_id, "thread.try_join") {
-          Ok(state_ptr) =>
-            match wait_wasi_join_done(state_ptr) {
-              Ok(_) => {
-                let result = wasi_atomic_load_i32_raw(state_ptr + 4)
-                let consumed = loop 0 {
-                  i =>
-                    if i >= 1024 {
+      match resolve_wasi_join_entry(thread_id, "thread.try_join") {
+        Ok(state_ptr) =>
+          match wait_wasi_join_done(state_ptr) {
+            Ok(_) => {
+              let result = wasi_atomic_load_i32_raw(state_ptr + 4)
+              let consumed = loop 0 {
+                i =>
+                  if i >= 1024 {
+                    break Err(
+                      thread_error_host_failure(
+                        "thread.try_join: failed to mark join state consumed",
+                      ),
+                    )
+                  } else {
+                    let prev = wasi_atomic_compare_exchange_i32_raw(
+                      state_ptr,
+                      wasi_join_state_done(),
+                      wasi_join_state_consumed(),
+                    )
+                    if prev == wasi_join_state_done() {
+                      break Ok(())
+                    } else if prev == wasi_join_state_consumed() {
+                      break Err(thread_join_state_invalid("thread.try_join"))
+                    } else if prev == wasi_join_state_running() {
+                      let _ = wasi_atomic_wait_i32_raw(
+                        state_ptr,
+                        wasi_join_state_running(),
+                        -1L,
+                      )
+                      continue i + 1
+                    } else if prev == 0 {
                       break Err(
-                        thread_error_host_failure(
-                          "thread.try_join: failed to mark join state consumed",
-                        ),
+                        InvalidArgument("thread.try_join: thread not found"),
                       )
                     } else {
-                      let prev = wasi_atomic_compare_exchange_i32_raw(
-                        state_ptr,
-                        wasi_join_state_done(),
-                        wasi_join_state_consumed(),
+                      break Err(
+                        thread_error_host_failure(
+                          "thread.try_join: invalid join state",
+                        ),
                       )
-                      if prev == wasi_join_state_done() {
-                        break Ok(())
-                      } else if prev == wasi_join_state_consumed() {
-                        break Err(thread_join_state_invalid("thread.try_join"))
-                      } else if prev == wasi_join_state_running() {
-                        let _ = wasi_atomic_wait_i32_raw(
-                          state_ptr,
-                          wasi_join_state_running(),
-                          -1L,
-                        )
-                        continue i + 1
-                      } else if prev == 0 {
-                        break Err(
-                          InvalidArgument("thread.try_join: thread not found"),
-                        )
-                      } else {
-                        break Err(
-                          thread_error_host_failure(
-                            "thread.try_join: invalid join state",
-                          ),
-                        )
-                      }
                     }
-                }
-                match consumed {
-                  Ok(_) => Ok(Some(result))
-                  Err(err) => Err(err)
-                }
+                  }
               }
-              Err(err) => Err(err)
+              match consumed {
+                Ok(_) => Ok(Some(result))
+                Err(err) => Err(err)
+              }
             }
-          Err(err) => Err(err)
-        } {
-        Ok(value) => Ok(value)
+            Err(err) => Err(err)
+          }
         Err(err) => Err(err)
       }
     },
