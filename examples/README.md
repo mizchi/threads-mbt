@@ -64,8 +64,8 @@ moon -q build src/examples/wasi_dispatch --target wasm
 
 - package: `src/examples/unified`
 - 共通ロジック:
-  - `@lib.threads_auto()`
-  - `@lib.threads_spawn_join(...)`
+  - `@threads.threads_auto()`
+  - `@threads.threads_spawn_join(...)`
   - `main.mbt` は `js/native` 共有。`wasm` は `main_wasm.mbt` + `wasi_entry.mbt` で ABI を提供
 
 - JS runtime（Node なら node_worker / Browser・Deno なら web_worker）:

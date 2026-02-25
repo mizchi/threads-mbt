@@ -9,12 +9,12 @@ fn run_entry(entry_id : Int, start_arg : Int) -> Int {
 
 ///|
 pub fn wasi_thread_start(tid : Int, start_arg : Int) -> Unit {
-  let _ = @lib.wasi_thread_start_dispatch_i32(tid, start_arg, run_entry)
+  let _ = @threads.wasi_thread_start_dispatch_i32(tid, start_arg, run_entry)
   ()
 }
 
 ///|
 pub fn wasi_unified_spawn_join() -> Int {
-  let threads = @lib.threads_auto()
-  @lib.threads_spawn_join_blocking(threads, 1, 41).unwrap()
+  let threads = @threads.threads_auto()
+  @threads.threads_spawn_join_blocking(threads, 1, 41).unwrap()
 }

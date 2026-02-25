@@ -1,5 +1,5 @@
 ///|
-fn print_thread_error(prefix : String, err : @lib.ThreadError) -> Unit {
+fn print_thread_error(prefix : String, err : @threads.ThreadError) -> Unit {
   match err {
     Unsupported(message) => println(prefix + "Unsupported: " + message)
     InvalidArgument(message) => println(prefix + "InvalidArgument: " + message)
@@ -11,11 +11,12 @@ fn print_thread_error(prefix : String, err : @lib.ThreadError) -> Unit {
 ///|
 fn main {
   @async.run_async_main(() => {
-    let threads = @lib.threads_auto()
+    let threads = @threads.threads_auto()
     println(
-      "async_basic backend=" + @lib.threads_backend_kind(threads).to_string(),
+      "async_basic backend=" +
+      @threads.threads_backend_kind(threads).to_string(),
     )
-    match @lib.threads_spawn_join(threads, 1, 41) {
+    match @threads.threads_spawn_join(threads, 1, 41) {
       Ok(value) => println("async_basic result=" + value.to_string())
       Err(err) => print_thread_error("spawn/join: ", err)
     }

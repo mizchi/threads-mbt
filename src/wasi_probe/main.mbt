@@ -123,8 +123,8 @@ fn run_entry(entry_id : Int, start_arg : Int) -> Int {
 
 ///|
 fn wait_until(
-  platform : @lib.MultithreadPlatform,
-  counter_addr : @lib.AtomicI32Ref,
+  platform : @threads.MultithreadPlatform,
+  counter_addr : @threads.AtomicI32Ref,
   target : Int,
 ) -> Bool {
   loop 0 {
@@ -145,8 +145,8 @@ fn wait_until(
 
 ///|
 fn wait_until_non_zero(
-  platform : @lib.MultithreadPlatform,
-  addr : @lib.AtomicI32Ref,
+  platform : @threads.MultithreadPlatform,
+  addr : @threads.AtomicI32Ref,
 ) -> Bool {
   loop 0 {
     i =>
@@ -176,11 +176,11 @@ fn wait_gate_open() -> Unit {
 
 ///|
 pub fn wasi_thread_start(tid : Int, start_arg : Int) -> Unit {
-  let delta = @lib.wasi_thread_start_dispatch_i32(tid, start_arg, fn(
+  let delta = @threads.wasi_thread_start_dispatch_i32(tid, start_arg, fn(
     decoded_entry_id : Int,
     decoded_start_arg : Int,
   ) {
-    let bound_tid = @lib.wasi_current_thread_id()
+    let bound_tid = @threads.wasi_current_thread_id()
     if bound_tid <= 0 {
       let _ = trap_unreachable_i32()
       0
@@ -220,7 +220,7 @@ pub fn wasi_thread_start(tid : Int, start_arg : Int) -> Unit {
           wait_gate_open()
           let _ = raw_atomic_store_i32(
             shared_tls_a_ptr(),
-            @lib.wasi_current_thread_id(),
+            @threads.wasi_current_thread_id(),
           )
           let _ = raw_atomic_add_i32(shared_done_ptr(), 1)
           let _ = raw_atomic_notify(shared_done_ptr(), 65_535)
@@ -229,7 +229,7 @@ pub fn wasi_thread_start(tid : Int, start_arg : Int) -> Unit {
         91 => {
           let _ = raw_atomic_store_i32(
             shared_tls_b_ptr(),
-            @lib.wasi_current_thread_id(),
+            @threads.wasi_current_thread_id(),
           )
           let _ = raw_atomic_store_i32(shared_gate_ptr(), 1)
           let _ = raw_atomic_notify(shared_gate_ptr(), 65_535)
@@ -248,19 +248,19 @@ pub fn wasi_thread_start(tid : Int, start_arg : Int) -> Unit {
 
 ///|
 fn main {
-  let platform = @lib.multithread_platform_wasi_threads()
-  let memory = @lib.shared_memory(0, 64).unwrap()
-  let counter_addr = @lib.atomic_i32(memory, 0).unwrap()
-  let tid_addr = @lib.atomic_i32(memory, 4).unwrap()
-  let decode_entry1_addr = @lib.atomic_i32(memory, 8).unwrap()
-  let decode_start1_addr = @lib.atomic_i32(memory, 12).unwrap()
-  let decode_entry2_addr = @lib.atomic_i32(memory, 16).unwrap()
-  let decode_start2_addr = @lib.atomic_i32(memory, 20).unwrap()
-  let tls_a_addr = @lib.atomic_i32(memory, 24).unwrap()
-  let tls_b_addr = @lib.atomic_i32(memory, 28).unwrap()
-  let gate_addr = @lib.atomic_i32(memory, 32).unwrap()
-  let done_addr = @lib.atomic_i32(memory, 36).unwrap()
-  let ready_a_addr = @lib.atomic_i32(memory, 40).unwrap()
+  let platform = @threads.multithread_platform_wasi_threads()
+  let memory = @threads.shared_memory(0, 64).unwrap()
+  let counter_addr = @threads.atomic_i32(memory, 0).unwrap()
+  let tid_addr = @threads.atomic_i32(memory, 4).unwrap()
+  let decode_entry1_addr = @threads.atomic_i32(memory, 8).unwrap()
+  let decode_start1_addr = @threads.atomic_i32(memory, 12).unwrap()
+  let decode_entry2_addr = @threads.atomic_i32(memory, 16).unwrap()
+  let decode_start2_addr = @threads.atomic_i32(memory, 20).unwrap()
+  let tls_a_addr = @threads.atomic_i32(memory, 24).unwrap()
+  let tls_b_addr = @threads.atomic_i32(memory, 28).unwrap()
+  let gate_addr = @threads.atomic_i32(memory, 32).unwrap()
+  let done_addr = @threads.atomic_i32(memory, 36).unwrap()
+  let ready_a_addr = @threads.atomic_i32(memory, 40).unwrap()
 
   (platform.atomics.store_i32)(counter_addr, 0).unwrap()
   (platform.atomics.store_i32)(tid_addr, 0).unwrap()
@@ -275,25 +275,25 @@ fn main {
   (platform.atomics.store_i32)(ready_a_addr, 0).unwrap()
 
   assert_int((platform.thread.current_thread_id)(), 0)
-  @lib.wasi_thread_start_bind(7, 0)
-  assert_int(@lib.wasi_current_thread_id(), 7)
-  @lib.wasi_thread_start_bind(0, 0)
-  assert_int(@lib.wasi_current_thread_id(), 0)
+  @threads.wasi_thread_start_bind(7, 0)
+  assert_int(@threads.wasi_current_thread_id(), 7)
+  @threads.wasi_thread_start_bind(0, 0)
+  assert_int(@threads.wasi_current_thread_id(), 0)
   expect(platform.capabilities.supports_join)
 
-  let thread_0 = (platform.thread.spawn)(@lib.spawn_spec(0, 1)).unwrap()
-  let thread_1 = (platform.thread.spawn)(@lib.spawn_spec(1, 2)).unwrap()
-  let thread_2 = (platform.thread.spawn)(@lib.spawn_spec(2, 3)).unwrap()
+  let thread_0 = (platform.thread.spawn)(@threads.spawn_spec(0, 1)).unwrap()
+  let thread_1 = (platform.thread.spawn)(@threads.spawn_spec(1, 2)).unwrap()
+  let thread_2 = (platform.thread.spawn)(@threads.spawn_spec(2, 3)).unwrap()
 
-  match @lib.thread_join(platform, thread_0) {
+  match @threads.thread_join(platform, thread_0) {
     Ok(value) => assert_int(value, 1)
     Err(_) => expect(false)
   }
-  match @lib.thread_join(platform, thread_1) {
+  match @threads.thread_join(platform, thread_1) {
     Ok(value) => assert_int(value, 3)
     Err(_) => expect(false)
   }
-  match @lib.thread_join(platform, thread_2) {
+  match @threads.thread_join(platform, thread_2) {
     Ok(value) => assert_int(value, 6)
     Err(_) => expect(false)
   }
@@ -311,18 +311,18 @@ fn main {
   assert_int((platform.atomics.load_i32)(decode_start2_addr).unwrap(), 3)
 
   // allocator layout: large memory_id and >64KiB region should work.
-  let huge_id_memory = @lib.shared_memory(5_000, 64).unwrap()
-  let huge_id_addr = @lib.atomic_i32(huge_id_memory, 0).unwrap()
+  let huge_id_memory = @threads.shared_memory(5_000, 64).unwrap()
+  let huge_id_addr = @threads.atomic_i32(huge_id_memory, 0).unwrap()
   (platform.atomics.store_i32)(huge_id_addr, 55).unwrap()
   assert_int((platform.atomics.load_i32)(huge_id_addr).unwrap(), 55)
 
-  let large_memory = @lib.shared_memory(7, 131_072).unwrap()
-  let tail_addr = @lib.atomic_i32(large_memory, 131_068).unwrap()
+  let large_memory = @threads.shared_memory(7, 131_072).unwrap()
+  let tail_addr = @threads.atomic_i32(large_memory, 131_068).unwrap()
   (platform.atomics.store_i32)(tail_addr, 33).unwrap()
   assert_int((platform.atomics.load_i32)(tail_addr).unwrap(), 33)
 
-  let mismatched_memory = @lib.shared_memory(7, 64).unwrap()
-  let mismatched_addr = @lib.atomic_i32(mismatched_memory, 0).unwrap()
+  let mismatched_memory = @threads.shared_memory(7, 64).unwrap()
+  let mismatched_addr = @threads.atomic_i32(mismatched_memory, 0).unwrap()
   match (platform.atomics.load_i32)(mismatched_addr) {
     Err(InvalidArgument(_)) => ()
     _ => expect(false)
@@ -330,7 +330,7 @@ fn main {
 
   // encode_wasi_spawn_spec overflow behavior.
   let _ = raw_atomic_store_i32(spawn_meta_counter_ptr(), spawn_meta_max_slots())
-  match (platform.thread.spawn)(@lib.spawn_spec(0, 9)) {
+  match (platform.thread.spawn)(@threads.spawn_spec(0, 9)) {
     Err(_) => ()
     _ => expect(false)
   }

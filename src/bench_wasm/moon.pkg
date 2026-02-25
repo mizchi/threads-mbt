@@ -1,5 +1,5 @@
 import {
-  "mizchi/threads" @lib,
+  "mizchi/threads" @threads,
 }
 
 options(

@@ -51,8 +51,8 @@ fi
 
 mkdir -p "$OUT_DIR"
 
-moon -q build src/threading_bench_browser --target js
-JS_PATH="$PROJECT_ROOT/_build/js/debug/build/threading_bench_browser/threading_bench_browser.js"
+moon -q build src/bench_browser --target js
+JS_PATH="$PROJECT_ROOT/_build/js/debug/build/bench_browser/bench_browser.js"
 if [ ! -f "$JS_PATH" ]; then
   echo "browser benchmark bundle not found: $JS_PATH" >&2
   exit 1
@@ -64,9 +64,9 @@ cleanup() {
 }
 trap cleanup EXIT
 
-cp "$JS_PATH" "$TMP_DIR/threading_bench_browser.js"
+cp "$JS_PATH" "$TMP_DIR/bench_browser.js"
 if [ -f "$JS_PATH.map" ]; then
-  cp "$JS_PATH.map" "$TMP_DIR/threading_bench_browser.js.map"
+  cp "$JS_PATH.map" "$TMP_DIR/bench_browser.js.map"
 fi
 
 cat >"$TMP_DIR/index.html" <<HTML
@@ -86,7 +86,7 @@ cat >"$TMP_DIR/index.html" <<HTML
       loops_per_thread: $LOOPS
     };
   </script>
-  <script src="./threading_bench_browser.js"></script>
+  <script src="./bench_browser.js"></script>
 </body>
 </html>
 HTML

@@ -17,15 +17,15 @@
 
 ## Phase 0: テスト整備（先に壊れない状態を作る）
 
-- [x] `src/threading_backend_wasi_test.mbt` を現状実装に合わせて更新する
-- [x] `threading_backend_wasi_test.mbt` の target を `wasm` 実行可能な構成へ見直す
+- [x] `src/backend_wasi_test.mbt` を現状実装に合わせて更新する
+- [x] `backend_wasi_test.mbt` の target を `wasm` 実行可能な構成へ見直す
 - [x] `spawn(entry_id=1/2)` と `wasi_thread_start_decode_*` の往復テストを追加する
 - [x] `current_thread_id` の現仕様（best-effort）をテストで明文化する
 
 注記:
 
 - `moon test --target wasm` では `wasi::thread-spawn` import を注入できず、
-  `threading_backend_wasi.mbt` 直接テストは実行不能。
+  `backend_wasi.mbt` 直接テストは実行不能。
 - 現状は `just test-wasi`（`scripts/run_wasi_tests.sh`）を WASI 統合テスト入口とする。
 
 ## Phase 1: WASI backend の未実装解消
@@ -38,8 +38,8 @@
 
 ## Phase 2: ベンチマーク基盤の実装
 
-- [x] `src/threading_bench/` パッケージを作成する
-- [x] WASI 実行系を `src/threading_bench_wasm/` として分離する
+- [x] `src/bench/` パッケージを作成する
+- [x] WASI 実行系を `src/bench_wasm/` として分離する
 - [x] ベンチシナリオを 3 種以上実装する
 - [x] ベンチ結果を JSON 出力するフォーマットを定義する
 - [x] 実行環境情報（target, runtime, CPU, thread count）を結果に埋め込む

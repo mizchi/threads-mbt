@@ -119,10 +119,13 @@ fn dispatch_expected(entry_id : Int, start_arg : Int) -> Int {
 }
 
 ///|
-fn spawn_join_once(platform : @lib.MultithreadPlatform, threads : Int) -> Int {
+fn spawn_join_once(
+  platform : @threads.MultithreadPlatform,
+  threads : Int,
+) -> Int {
   let thread_ids = Array::new(capacity=threads)
   for i in 0..<threads {
-    let tid = (platform.thread.spawn)(@lib.spawn_spec(1, i)).unwrap()
+    let tid = (platform.thread.spawn)(@threads.spawn_spec(1, i)).unwrap()
     thread_ids.push(tid)
   }
   let expected = threads * (threads + 1) / 2
@@ -133,7 +136,7 @@ fn spawn_join_once(platform : @lib.MultithreadPlatform, threads : Int) -> Int {
       } else {
         continue (
             i + 1,
-            sum + @lib.thread_join(platform, thread_ids[i]).unwrap(),
+            sum + @threads.thread_join(platform, thread_ids[i]).unwrap(),
           )
       }
   }
@@ -143,12 +146,12 @@ fn spawn_join_once(platform : @lib.MultithreadPlatform, threads : Int) -> Int {
 
 ///|
 async fn spawn_join_once_async(
-  platform : @lib.MultithreadPlatform,
+  platform : @threads.MultithreadPlatform,
   threads : Int,
 ) -> Int {
   let thread_ids = Array::new(capacity=threads)
   for i in 0..<threads {
-    let tid = (platform.thread.spawn)(@lib.spawn_spec(1, i)).unwrap()
+    let tid = (platform.thread.spawn)(@threads.spawn_spec(1, i)).unwrap()
     thread_ids.push(tid)
   }
   let expected = threads * (threads + 1) / 2
@@ -159,7 +162,7 @@ async fn spawn_join_once_async(
       } else {
         continue (
             i + 1,
-            sum + @lib.thread_join_async(platform, thread_ids[i]).unwrap(),
+            sum + @threads.thread_join_async(platform, thread_ids[i]).unwrap(),
           )
       }
   }
@@ -169,7 +172,7 @@ async fn spawn_join_once_async(
 
 ///|
 fn entry_dispatch_once(
-  platform : @lib.MultithreadPlatform,
+  platform : @threads.MultithreadPlatform,
   threads : Int,
 ) -> Int {
   let thread_ids = Array::new(capacity=threads)
@@ -180,7 +183,9 @@ fn entry_dispatch_once(
       } else {
         let entry_id = i % 3
         let start_arg = i * 3 + 1
-        let tid = (platform.thread.spawn)(@lib.spawn_spec(entry_id, start_arg)).unwrap()
+        let tid = (platform.thread.spawn)(
+          @threads.spawn_spec(entry_id, start_arg),
+        ).unwrap()
         thread_ids.push(tid)
         continue (i + 1, sum + dispatch_expected(entry_id, start_arg))
       }
@@ -192,7 +197,7 @@ fn entry_dispatch_once(
       } else {
         continue (
             i + 1,
-            sum + @lib.thread_join(platform, thread_ids[i]).unwrap(),
+            sum + @threads.thread_join(platform, thread_ids[i]).unwrap(),
           )
       }
   }
@@ -202,7 +207,7 @@ fn entry_dispatch_once(
 
 ///|
 async fn entry_dispatch_once_async(
-  platform : @lib.MultithreadPlatform,
+  platform : @threads.MultithreadPlatform,
   threads : Int,
 ) -> Int {
   let thread_ids = Array::new(capacity=threads)
@@ -213,7 +218,9 @@ async fn entry_dispatch_once_async(
       } else {
         let entry_id = i % 3
         let start_arg = i * 3 + 1
-        let tid = (platform.thread.spawn)(@lib.spawn_spec(entry_id, start_arg)).unwrap()
+        let tid = (platform.thread.spawn)(
+          @threads.spawn_spec(entry_id, start_arg),
+        ).unwrap()
         thread_ids.push(tid)
         continue (i + 1, sum + dispatch_expected(entry_id, start_arg))
       }
@@ -225,7 +232,7 @@ async fn entry_dispatch_once_async(
       } else {
         continue (
             i + 1,
-            sum + @lib.thread_join_async(platform, thread_ids[i]).unwrap(),
+            sum + @threads.thread_join_async(platform, thread_ids[i]).unwrap(),
           )
       }
   }
@@ -235,19 +242,19 @@ async fn entry_dispatch_once_async(
 
 ///|
 fn parallel_counter_once(
-  platform : @lib.MultithreadPlatform,
+  platform : @threads.MultithreadPlatform,
   threads : Int,
   loops_per_thread : Int,
 ) -> Int {
   let memory_id = 201
-  let memory = @lib.shared_memory(memory_id, 64).unwrap()
-  let counter_addr = @lib.atomic_i32(memory, 0).unwrap()
+  let memory = @threads.shared_memory(memory_id, 64).unwrap()
+  let counter_addr = @threads.atomic_i32(memory, 0).unwrap()
   (platform.atomics.store_i32)(counter_addr, 0).unwrap()
 
   let thread_ids = Array::new(capacity=threads)
   let encoded = packed_bench_start_arg(memory_id, loops_per_thread)
   for _ in 0..<threads {
-    let tid = (platform.thread.spawn)(@lib.spawn_spec(10, encoded)).unwrap()
+    let tid = (platform.thread.spawn)(@threads.spawn_spec(10, encoded)).unwrap()
     thread_ids.push(tid)
   }
 
@@ -258,7 +265,7 @@ fn parallel_counter_once(
       } else {
         continue (
             i + 1,
-            sum + @lib.thread_join(platform, thread_ids[i]).unwrap(),
+            sum + @threads.thread_join(platform, thread_ids[i]).unwrap(),
           )
       }
   }
@@ -272,19 +279,19 @@ fn parallel_counter_once(
 
 ///|
 async fn parallel_counter_once_async(
-  platform : @lib.MultithreadPlatform,
+  platform : @threads.MultithreadPlatform,
   threads : Int,
   loops_per_thread : Int,
 ) -> Int {
   let memory_id = 201
-  let memory = @lib.shared_memory(memory_id, 64).unwrap()
-  let counter_addr = @lib.atomic_i32(memory, 0).unwrap()
+  let memory = @threads.shared_memory(memory_id, 64).unwrap()
+  let counter_addr = @threads.atomic_i32(memory, 0).unwrap()
   (platform.atomics.store_i32)(counter_addr, 0).unwrap()
 
   let thread_ids = Array::new(capacity=threads)
   let encoded = packed_bench_start_arg(memory_id, loops_per_thread)
   for _ in 0..<threads {
-    let tid = (platform.thread.spawn)(@lib.spawn_spec(10, encoded)).unwrap()
+    let tid = (platform.thread.spawn)(@threads.spawn_spec(10, encoded)).unwrap()
     thread_ids.push(tid)
   }
 
@@ -295,7 +302,7 @@ async fn parallel_counter_once_async(
       } else {
         continue (
             i + 1,
-            sum + @lib.thread_join_async(platform, thread_ids[i]).unwrap(),
+            sum + @threads.thread_join_async(platform, thread_ids[i]).unwrap(),
           )
       }
   }
@@ -309,14 +316,14 @@ async fn parallel_counter_once_async(
 
 ///|
 fn mutex_contention_once(
-  platform : @lib.MultithreadPlatform,
+  platform : @threads.MultithreadPlatform,
   threads : Int,
   loops_per_thread : Int,
 ) -> Int {
   let memory_id = 202
-  let memory = @lib.shared_memory(memory_id, 64).unwrap()
-  let counter_addr = @lib.atomic_i32(memory, 0).unwrap()
-  let mutex_addr = @lib.atomic_i32(memory, 4).unwrap()
+  let memory = @threads.shared_memory(memory_id, 64).unwrap()
+  let counter_addr = @threads.atomic_i32(memory, 0).unwrap()
+  let mutex_addr = @threads.atomic_i32(memory, 4).unwrap()
 
   (platform.atomics.store_i32)(counter_addr, 0).unwrap()
   (platform.atomics.store_i32)(mutex_addr, 0).unwrap()
@@ -324,7 +331,7 @@ fn mutex_contention_once(
   let thread_ids = Array::new(capacity=threads)
   let encoded = packed_bench_start_arg(memory_id, loops_per_thread)
   for _ in 0..<threads {
-    let tid = (platform.thread.spawn)(@lib.spawn_spec(11, encoded)).unwrap()
+    let tid = (platform.thread.spawn)(@threads.spawn_spec(11, encoded)).unwrap()
     thread_ids.push(tid)
   }
 
@@ -335,7 +342,7 @@ fn mutex_contention_once(
       } else {
         continue (
             i + 1,
-            sum + @lib.thread_join(platform, thread_ids[i]).unwrap(),
+            sum + @threads.thread_join(platform, thread_ids[i]).unwrap(),
           )
       }
   }
@@ -349,14 +356,14 @@ fn mutex_contention_once(
 
 ///|
 async fn mutex_contention_once_async(
-  platform : @lib.MultithreadPlatform,
+  platform : @threads.MultithreadPlatform,
   threads : Int,
   loops_per_thread : Int,
 ) -> Int {
   let memory_id = 202
-  let memory = @lib.shared_memory(memory_id, 64).unwrap()
-  let counter_addr = @lib.atomic_i32(memory, 0).unwrap()
-  let mutex_addr = @lib.atomic_i32(memory, 4).unwrap()
+  let memory = @threads.shared_memory(memory_id, 64).unwrap()
+  let counter_addr = @threads.atomic_i32(memory, 0).unwrap()
+  let mutex_addr = @threads.atomic_i32(memory, 4).unwrap()
 
   (platform.atomics.store_i32)(counter_addr, 0).unwrap()
   (platform.atomics.store_i32)(mutex_addr, 0).unwrap()
@@ -364,7 +371,7 @@ async fn mutex_contention_once_async(
   let thread_ids = Array::new(capacity=threads)
   let encoded = packed_bench_start_arg(memory_id, loops_per_thread)
   for _ in 0..<threads {
-    let tid = (platform.thread.spawn)(@lib.spawn_spec(11, encoded)).unwrap()
+    let tid = (platform.thread.spawn)(@threads.spawn_spec(11, encoded)).unwrap()
     thread_ids.push(tid)
   }
 
@@ -375,7 +382,7 @@ async fn mutex_contention_once_async(
       } else {
         continue (
             i + 1,
-            sum + @lib.thread_join_async(platform, thread_ids[i]).unwrap(),
+            sum + @threads.thread_join_async(platform, thread_ids[i]).unwrap(),
           )
       }
   }
@@ -446,7 +453,7 @@ async fn measure_scenario_async(
 ///|
 pub fn benchmark_all(
   backend : String,
-  platform : @lib.MultithreadPlatform,
+  platform : @threads.MultithreadPlatform,
   threads? : Int = 8,
   warmup? : Int = 2,
   iterations? : Int = 10,
@@ -494,7 +501,7 @@ pub fn benchmark_all(
 ///|
 pub async fn benchmark_all_async(
   backend : String,
-  platform : @lib.MultithreadPlatform,
+  platform : @threads.MultithreadPlatform,
   threads? : Int = 8,
   warmup? : Int = 2,
   iterations? : Int = 10,

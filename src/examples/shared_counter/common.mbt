@@ -12,17 +12,17 @@ pub async fn run_shared_counter_example(
   threads? : Int = 4,
   loops_per_thread? : Int = 1_000,
 ) -> Unit {
-  let mt = @lib.threads_auto()
-  let label = @lib.threads_backend_kind(mt).to_string()
+  let mt = @threads.threads_auto()
+  let label = @threads.threads_backend_kind(mt).to_string()
   let memory_id = 700
-  let memory = @lib.shared_memory(memory_id, 64).unwrap()
-  let counter = @lib.atomic_i32(memory, 0).unwrap()
+  let memory = @threads.shared_memory(memory_id, 64).unwrap()
+  let counter = @threads.atomic_i32(memory, 0).unwrap()
   (mt.atomics.store_i32)(counter, 0).unwrap()
 
-  let start_arg = @lib.shared_start_arg_encode(memory_id, loops_per_thread).unwrap()
+  let start_arg = @threads.shared_start_arg_encode(memory_id, loops_per_thread).unwrap()
   let thread_ids = Array::new(capacity=threads)
   for _ in 0..<threads {
-    let thread_id = @lib.threads_spawn(mt, 10, start_arg).unwrap()
+    let thread_id = @threads.threads_spawn(mt, 10, start_arg).unwrap()
     thread_ids.push(thread_id)
   }
 
@@ -31,7 +31,10 @@ pub async fn run_shared_counter_example(
       if i >= thread_ids.length() {
         break sum
       } else {
-        continue (i + 1, sum + @lib.threads_join(mt, thread_ids[i]).unwrap())
+        continue (
+            i + 1,
+            sum + @threads.threads_join(mt, thread_ids[i]).unwrap(),
+          )
       }
   }
 

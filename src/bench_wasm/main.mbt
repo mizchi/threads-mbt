@@ -193,7 +193,7 @@ fn lock_scenario3_mutex() -> Unit {
 
 ///|
 fn spawn_wait_scenario_once(
-  platform : @lib.MultithreadPlatform,
+  platform : @threads.MultithreadPlatform,
   scenario_id : Int,
   threads : Int,
   loops_per_thread : Int,
@@ -245,7 +245,8 @@ fn spawn_wait_scenario_once(
           loops_per_thread
         }
 
-        match (platform.thread.spawn)(@lib.spawn_spec(entry_id, start_arg)) {
+        match
+          (platform.thread.spawn)(@threads.spawn_spec(entry_id, start_arg)) {
           Ok(tid) => {
             expect(tid > 0)
             continue (i + 1, sum + delta)
@@ -285,11 +286,11 @@ fn spawn_wait_scenario_once(
 
 ///|
 pub fn wasi_thread_start(tid : Int, start_arg : Int) -> Unit {
-  let delta = @lib.wasi_thread_start_dispatch_i32(tid, start_arg, fn(
+  let delta = @threads.wasi_thread_start_dispatch_i32(tid, start_arg, fn(
     entry_id : Int,
     decoded_start_arg : Int,
   ) {
-    let current_tid = @lib.wasi_current_thread_id()
+    let current_tid = @threads.wasi_current_thread_id()
     if current_tid <= 0 {
       let _ = trap_unreachable_i32()
       0
@@ -325,7 +326,7 @@ pub fn wasi_bench_run_scenario(
 
   for _ in 0..<warmup_count {
     let _ = spawn_wait_scenario_once(
-      @lib.multithread_platform_wasi_threads(),
+      @threads.multithread_platform_wasi_threads(),
       scenario_id,
       thread_count,
       loops,
@@ -341,7 +342,7 @@ pub fn wasi_bench_run_scenario(
             i + 1,
             checksum +
             spawn_wait_scenario_once(
-              @lib.multithread_platform_wasi_threads(),
+              @threads.multithread_platform_wasi_threads(),
               scenario_id,
               thread_count,
               loops,

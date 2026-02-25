@@ -13,7 +13,7 @@ MoonBit 本体が直接マルチスレッド機能を持たない前提で、次
 
 ## Contract Layer
 
-契約は [src/threading_contract.mbt](/Users/mz/ghq/github.com/mizchi/atomics/src/threading_contract.mbt) に配置。
+契約は [src/contract.mbt](/Users/mz/ghq/github.com/mizchi/atomics/src/contract.mbt) に配置。
 
 - `ThreadOps`: `spawn / join / detach / current_thread_id`
 - `AtomicOps`: `load/store/add/cmpxchg/wait/notify`
@@ -31,7 +31,7 @@ MoonBit 本体が直接マルチスレッド機能を持たない前提で、次
 
 thread/atomic backend とは別に、task 同期 API を高レイヤで提供する。
 
-- 実装: [src/threading_task_sync.mbt](/Users/mz/ghq/github.com/mizchi/atomics/src/threading_task_sync.mbt)
+- 実装: [src/task_sync.mbt](/Users/mz/ghq/github.com/mizchi/atomics/src/task_sync.mbt)
 - `TaskSemaphore`: `moonbitlang/async/semaphore` のラッパ
 - `TaskCond`: `moonbitlang/async/cond_var` のラッパ
 
@@ -87,11 +87,11 @@ thread/atomic backend とは別に、task 同期 API を高レイヤで提供す
 
 実装メモ（このリポジトリの現状）:
 
-- `src/threading_backend_node.mbt` で `multithread_platform_node_worker()` を提供
+- `src/backend_node.mbt` で `multithread_platform_node_worker()` を提供
 - `node:worker_threads` を使った `spawn/join/detach` を実装
 - atomic memory は `SharedArrayBuffer + Int32Array + Atomics.*` で実装
 - `wait_i32` は main thread 制約を避けるため有限 timeout のポーリング実装
-- 非 js target 向けに `src/threading_backend_node_stub.mbt` を配置
+- 非 js target 向けに `src/backend_node_stub.mbt` を配置
 
 ### Spike B: Native C backend (`extern "C"`)
 
@@ -107,7 +107,7 @@ thread/atomic backend とは別に、task 同期 API を高レイヤで提供す
 
 実装メモ（このリポジトリの現状）:
 
-- `src/threading_backend_native.mbt` + `src/threading_backend_native.c` でスパイク実装済み
+- `src/backend_native.mbt` + `src/backend_native.c` でスパイク実装済み
 - `pthread_create/join/detach` による `ThreadOps` 実装
 - `stdatomic.h` ベースの `load/store/add/cmpxchg` 実装
 - `wait_i32` は `nanosleep` ポーリングによる最小実装（`not-equal/ok/timed-out`）
@@ -127,7 +127,7 @@ thread/atomic backend とは別に、task 同期 API を高レイヤで提供す
 
 実装メモ（このリポジトリの現状）:
 
-- `src/threading_backend_web_worker.mbt` で `multithread_platform_web_worker()` を提供
+- `src/backend_web_worker.mbt` で `multithread_platform_web_worker()` を提供
 - `Worker + Blob URL` で起動し `postMessage` で `entry_id/start_arg` を渡す
 - Deno runtime では `new Worker(url, { type: "module" })` を使って起動
 - atomic memory は `SharedArrayBuffer + Int32Array + Atomics.*` で実装
@@ -135,7 +135,7 @@ thread/atomic backend とは別に、task 同期 API を高レイヤで提供す
 - browser main thread でも `spawn` は実 Worker 起動を前提にする
   （`Worker` がない環境は `Unsupported`）
 - browser main thread の待機は `thread_join_async` + `try_join` ポーリングを推奨
-- 非 js target 向けに `src/threading_backend_web_worker_stub.mbt` を配置
+- 非 js target 向けに `src/backend_web_worker_stub.mbt` を配置
 - `scripts/run_threading_bench_browser.sh`（`just bench-threading-browser`）で
   Playwright E2E ベンチを実行可能
 
@@ -153,7 +153,7 @@ thread/atomic backend とは別に、task 同期 API を高レイヤで提供す
 
 実装メモ（このリポジトリの現状）:
 
-- `src/threading_backend_wasi.mbt` で `multithread_platform_wasi_threads()` を公開
+- `src/backend_wasi.mbt` で `multithread_platform_wasi_threads()` を公開
 - `thread.spawn` は `entry_id/start_arg` を shared metadata に encode して
   `wasi::thread-spawn` に渡す実装
 - `thread.detach` は shared join state を consumed に更新する実装

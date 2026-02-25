@@ -53,7 +53,7 @@ now_ms() {
 }
 
 run_native_once() {
-  moon -q run src/threading_bench \
+  moon -q run src/bench \
     --target native \
     "threads=$THREADS" \
     "warmup=0" \
@@ -62,7 +62,7 @@ run_native_once() {
 }
 
 run_js_once() {
-  moon -q run src/threading_bench \
+  moon -q run src/bench \
     --target js \
     "threads=$THREADS" \
     "warmup=0" \
@@ -169,8 +169,8 @@ collect_wasm_backend() {
 collect_moon_backend "native" "$TMP_NATIVE" run_native_once
 collect_moon_backend "node_worker" "$TMP_JS" run_js_once
 
-moon -q build src/threading_bench_wasm --target wasm
-WASM_PATH="$PROJECT_ROOT/_build/wasm/debug/build/threading_bench_wasm/threading_bench_wasm.wasm"
+moon -q build src/bench_wasm --target wasm
+WASM_PATH="$PROJECT_ROOT/_build/wasm/debug/build/bench_wasm/bench_wasm.wasm"
 if [ ! -f "$WASM_PATH" ]; then
   echo "wasm benchmark binary not found: $WASM_PATH" >&2
   exit 1
