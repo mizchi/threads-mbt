@@ -1,4 +1,1 @@
-///|
-fn select_auto_backend_kind() -> ThreadBackendKind {
-  backend_native()
-}
+backend/auto/native.mbt

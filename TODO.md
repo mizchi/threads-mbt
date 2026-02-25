@@ -17,15 +17,15 @@
 
 ## Phase 0: テスト整備（先に壊れない状態を作る）
 
-- [x] `src/backend_wasi_test.mbt` を現状実装に合わせて更新する
-- [x] `backend_wasi_test.mbt` の target を `wasm` 実行可能な構成へ見直す
+- [x] `src/backend/wasi/test.mbt` を現状実装に合わせて更新する
+- [x] `backend/wasi/test.mbt` の target を `wasm` 実行可能な構成へ見直す
 - [x] `spawn(entry_id=1/2)` と `wasi_thread_start_decode_*` の往復テストを追加する
 - [x] `current_thread_id` の現仕様（best-effort）をテストで明文化する
 
 注記:
 
 - `moon test --target wasm` では `wasi::thread-spawn` import を注入できず、
-  `backend_wasi.mbt` 直接テストは実行不能。
+  `backend/wasi/main.mbt` 直接テストは実行不能。
 - 現状は `just test-wasi`（`scripts/run_wasi_tests.sh`）を WASI 統合テスト入口とする。
 
 ## Phase 1: WASI backend の未実装解消

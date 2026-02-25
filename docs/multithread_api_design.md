@@ -87,11 +87,11 @@ thread/atomic backend とは別に、task 同期 API を高レイヤで提供す
 
 実装メモ（このリポジトリの現状）:
 
-- `src/backend_node.mbt` で `multithread_platform_node_worker()` を提供
+- `src/backend/node/main.mbt` で `multithread_platform_node_worker()` を提供
 - `node:worker_threads` を使った `spawn/join/detach` を実装
 - atomic memory は `SharedArrayBuffer + Int32Array + Atomics.*` で実装
 - `wait_i32` は main thread 制約を避けるため有限 timeout のポーリング実装
-- 非 js target 向けに `src/backend_node_stub.mbt` を配置
+- 非 js target 向けに `src/backend/node/stub.mbt` を配置
 
 ### Spike B: Native C backend (`extern "C"`)
 
@@ -107,7 +107,7 @@ thread/atomic backend とは別に、task 同期 API を高レイヤで提供す
 
 実装メモ（このリポジトリの現状）:
 
-- `src/backend_native.mbt` + `src/backend_native.c` でスパイク実装済み
+- `src/backend/native/main.mbt` + `src/backend/native/backend.c` でスパイク実装済み
 - `pthread_create/join/detach` による `ThreadOps` 実装
 - `stdatomic.h` ベースの `load/store/add/cmpxchg` 実装
 - `wait_i32` は `nanosleep` ポーリングによる最小実装（`not-equal/ok/timed-out`）
@@ -127,7 +127,7 @@ thread/atomic backend とは別に、task 同期 API を高レイヤで提供す
 
 実装メモ（このリポジトリの現状）:
 
-- `src/backend_web_worker.mbt` で `multithread_platform_web_worker()` を提供
+- `src/backend/web_worker/main.mbt` で `multithread_platform_web_worker()` を提供
 - `Worker + Blob URL` で起動し `postMessage` で `entry_id/start_arg` を渡す
 - Deno runtime では `new Worker(url, { type: "module" })` を使って起動
 - atomic memory は `SharedArrayBuffer + Int32Array + Atomics.*` で実装
@@ -135,7 +135,7 @@ thread/atomic backend とは別に、task 同期 API を高レイヤで提供す
 - browser main thread でも `spawn` は実 Worker 起動を前提にする
   （`Worker` がない環境は `Unsupported`）
 - browser main thread の待機は `thread_join_async` + `try_join` ポーリングを推奨
-- 非 js target 向けに `src/backend_web_worker_stub.mbt` を配置
+- 非 js target 向けに `src/backend/web_worker/stub.mbt` を配置
 - `scripts/run_threading_bench_browser.sh`（`just bench-threading-browser`）で
   Playwright E2E ベンチを実行可能
 
@@ -153,7 +153,7 @@ thread/atomic backend とは別に、task 同期 API を高レイヤで提供す
 
 実装メモ（このリポジトリの現状）:
 
-- `src/backend_wasi.mbt` で `multithread_platform_wasi_threads()` を公開
+- `src/backend/wasi/main.mbt` で `multithread_platform_wasi_threads()` を公開
 - `thread.spawn` は `entry_id/start_arg` を shared metadata に encode して
   `wasi::thread-spawn` に渡す実装
 - `thread.detach` は shared join state を consumed に更新する実装

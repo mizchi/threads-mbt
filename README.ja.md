@@ -17,6 +17,9 @@ MoonBit のマルチスレッド抽象レイヤ実験リポジトリです。
   - `node_worker` (`node:worker_threads` + `SharedArrayBuffer` + `Atomics`)
   - `web_worker` (`Worker` + `SharedArrayBuffer` + `Atomics`)
   - `wasi_threads` (`wasi::thread-spawn` + shared metadata による擬似 join)
+- ソース配置:
+  - backend 実装本体は `src/backend/<backend>/` 配下に集約
+  - `src/backend_*.mbt` はビルド用エントリ（薄いリンク）
 - user-facing join API:
   - ポータブル非同期 `threads_join(...)` / `threads_spawn_join(...)`
   - 同期限定 `threads_join_blocking(...)` / `threads_spawn_join_blocking(...)`
