@@ -1,31 +1,11 @@
 import {
+  "mizchi/threads/internal/types" @types,
+  "mizchi/threads/internal/backend" @backend,
   "moonbitlang/async" @async,
   "moonbitlang/async/cond_var" @async_cond_var,
   "moonbitlang/async/semaphore" @async_semaphore,
-  "moonbitlang/core/bench",
 }
 
 options(
-  link: { "native": { "cc-link-flags": "-lpthread" } },
-  "native-stub": [ "backend_native.c" ],
-  targets: {
-    "backend_auto.mbt": [ "js", "native", "wasm", "wasm-gc" ],
-    "backend_auto_js.mbt": [ "js" ],
-    "backend_auto_native.mbt": [ "native" ],
-    "backend_auto_test.mbt": [ "js", "native" ],
-    "backend_auto_wasm.mbt": [ "wasm" ],
-    "backend_auto_wasm_gc.mbt": [ "wasm-gc" ],
-    "backend_native.mbt": [ "native" ],
-    "backend_native_stub.mbt": [ "js", "wasm", "wasm-gc" ],
-    "backend_native_test.mbt": [ "native" ],
-    "backend_node.mbt": [ "js" ],
-    "backend_node_stub.mbt": [ "native", "wasm", "wasm-gc" ],
-    "backend_node_test.mbt": [ "js" ],
-    "backend_wasi.mbt": [ "wasm" ],
-    "backend_wasi_stub.mbt": [ "js", "native", "wasm-gc" ],
-    "backend_wasi_test.mbt": [ "js", "native" ],
-    "backend_web_worker.mbt": [ "js" ],
-    "backend_web_worker_stub.mbt": [ "native", "wasm", "wasm-gc" ],
-    "backend_web_worker_test.mbt": [ "js" ],
-  },
+  targets: { "reexports_wasi.mbt": [ "wasm" ] },
 )

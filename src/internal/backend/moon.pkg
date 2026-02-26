@@ -1,0 +1,30 @@
+import {
+  "mizchi/threads/internal/types" @types,
+}
+
+import {
+  "moonbitlang/async",
+} for "test"
+
+options(
+  link: { "native": { "cc-link-flags": "-lpthread" } },
+  "native-stub": [ "native.c" ],
+  targets: {
+    "js_only_stubs.mbt": [ "native", "wasm", "wasm-gc" ],
+    "native.mbt": [ "native" ],
+    "native_stub.mbt": [ "js", "wasm", "wasm-gc" ],
+    "native_test.mbt": [ "native" ],
+    "node.mbt": [ "js" ],
+    "node_test.mbt": [ "js" ],
+    "routing.mbt": [ "js", "native", "wasm", "wasm-gc" ],
+    "routing_js.mbt": [ "js" ],
+    "routing_native.mbt": [ "native" ],
+    "routing_test.mbt": [ "js", "native" ],
+    "routing_wasm.mbt": [ "wasm", "wasm-gc" ],
+    "wasi.mbt": [ "wasm" ],
+    "wasi_stub.mbt": [ "js", "native", "wasm-gc" ],
+    "wasi_test.mbt": [ "js", "native" ],
+    "web_worker.mbt": [ "js" ],
+    "web_worker_test.mbt": [ "js" ],
+  },
+)

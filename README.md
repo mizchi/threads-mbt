@@ -18,8 +18,7 @@ under one contract, and run comparable benchmark workloads across backends.
   - `web_worker` (`Worker` + `SharedArrayBuffer` + `Atomics`)
   - `wasi_threads` (`wasi::thread-spawn` + pseudo join on shared metadata)
 - Source layout:
-  - Backend implementation sources are grouped under `src/backend/<backend>/`
-  - Build entry files in `src/backend_*.mbt` are kept as regular files with the same API
+  - Backend implementations live in `src/backend_*.mbt` with per-target compilation
 - User-facing join APIs:
   - Portable async `threads_join(...)` / `threads_spawn_join(...)`
   - Sync-only `threads_join_blocking(...)` / `threads_spawn_join_blocking(...)`

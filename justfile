@@ -26,9 +26,9 @@ test:
 test-update:
     moon test --update --target {{target}}
 
-# Run main
+# Run unified example
 run:
-    moon run src/main --target {{target}}
+    moon run src/examples/unified --target {{target}}
 
 # Generate type definition files
 info:

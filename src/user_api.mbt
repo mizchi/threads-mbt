@@ -68,7 +68,7 @@ pub fn threads_join_blocking(
 ) -> Result[Int, ThreadError] {
   if threads.backend_kind == backend_web_worker() {
     Err(
-      Unsupported(
+      @types.Unsupported(
         "threads_join_blocking: use threads_join(...) on web_worker backend",
       ),
     )
@@ -139,10 +139,12 @@ pub fn shared_start_arg_encode(
   local_arg : Int,
 ) -> Result[Int, ThreadError] {
   if memory_id < 0 {
-    Err(InvalidArgument("shared_start_arg_encode: memory_id must be >= 0"))
+    Err(
+      @types.InvalidArgument("shared_start_arg_encode: memory_id must be >= 0"),
+    )
   } else if local_arg < 0 || local_arg > shared_start_arg_max_local() {
     Err(
-      InvalidArgument(
+      @types.InvalidArgument(
         "shared_start_arg_encode: local_arg must be in [0, 1048575]",
       ),
     )

@@ -1,0 +1,32 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "mizchi/threads/internal/backend"
+
+import {
+  "mizchi/threads/internal/types",
+}
+
+// Values
+pub fn multithread_platform_auto() -> @types.MultithreadPlatform
+
+pub fn multithread_platform_for_backend(@types.ThreadBackendKind) -> @types.MultithreadPlatform
+
+pub fn multithread_platform_native_c() -> @types.MultithreadPlatform
+
+pub fn multithread_platform_node_worker() -> @types.MultithreadPlatform
+
+pub fn multithread_platform_wasi_threads() -> @types.MultithreadPlatform
+
+pub fn multithread_platform_web_worker() -> @types.MultithreadPlatform
+
+pub async fn thread_join_portable(@types.MultithreadPlatform, Int, poll_interval_ms? : Int) -> Result[Int, @types.ThreadError]
+
+pub async fn thread_spawn_join_portable(@types.MultithreadPlatform, @types.SpawnSpec, poll_interval_ms? : Int) -> Result[Int, @types.ThreadError]
+
+// Errors
+
+// Types and methods
+
+// Type aliases
+
+// Traits
+

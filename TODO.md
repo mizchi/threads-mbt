@@ -86,3 +86,8 @@
 - [x] 動的 dispatch 注入の混入を検出するガード (`scripts/check_no_dynamic_eval.sh`) を追加する
 - [x] runtime source 注入なしで entry を拡張できる static registry 方式を設計する
 - [x] static registry 方式を `native / node / web_worker / wasi` で共通 API に反映する
+
+## Maintenance
+
+- [x] ~~backend 正本 (`src/backend/<backend>/`) と build 互換ミラーの同期チェックを追加する~~ (ミラーシステム廃止済み)
+- [x] ~~ミラー同期スクリプトを追加し、`just` から実行できるようにする~~ (ミラーシステム廃止済み)

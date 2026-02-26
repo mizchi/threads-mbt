@@ -2,78 +2,79 @@
 package "mizchi/threads"
 
 import {
+  "mizchi/threads/internal/types",
   "moonbitlang/async/cond_var",
   "moonbitlang/async/semaphore",
 }
 
 // Values
-pub fn atomic_i32(SharedMemory, Int) -> Result[AtomicI32Ref, ThreadError]
+pub fn atomic_i32(@types.SharedMemory, Int) -> Result[@types.AtomicI32Ref, @types.ThreadError]
 
-pub fn atomic_ops_unsupported() -> AtomicOps
+pub fn atomic_ops_unsupported() -> @types.AtomicOps
 
-pub fn atomic_wait_i32(MultithreadPlatform, AtomicI32Ref, Int, timeout_ns? : Int64, caller_context? : WaitCallerContext) -> Result[WaitResult, ThreadError]
+pub fn atomic_wait_i32(@types.MultithreadPlatform, @types.AtomicI32Ref, Int, timeout_ns? : Int64, caller_context? : @types.WaitCallerContext) -> Result[@types.WaitResult, @types.ThreadError]
 
-pub fn backend_native() -> ThreadBackendKind
+pub fn backend_native() -> @types.ThreadBackendKind
 
-pub fn backend_node_worker() -> ThreadBackendKind
+pub fn backend_node_worker() -> @types.ThreadBackendKind
 
-pub fn backend_wasi_threads() -> ThreadBackendKind
+pub fn backend_wasi_threads() -> @types.ThreadBackendKind
 
-pub fn backend_web_worker() -> ThreadBackendKind
+pub fn backend_web_worker() -> @types.ThreadBackendKind
 
-pub fn default_capabilities_for_backend(ThreadBackendKind) -> PlatformCapabilities
+pub fn default_capabilities_for_backend(@types.ThreadBackendKind) -> @types.PlatformCapabilities
 
-pub fn multithread_platform(ThreadBackendKind, ThreadOps, AtomicOps, MutexOps, capabilities? : PlatformCapabilities) -> MultithreadPlatform
+pub fn multithread_platform(@types.ThreadBackendKind, @types.ThreadOps, @types.AtomicOps, @types.MutexOps, capabilities? : @types.PlatformCapabilities) -> @types.MultithreadPlatform
 
-pub fn multithread_platform_auto() -> MultithreadPlatform
+pub fn multithread_platform_auto() -> @types.MultithreadPlatform
 
-pub fn multithread_platform_for_backend(ThreadBackendKind) -> MultithreadPlatform
+pub fn multithread_platform_for_backend(@types.ThreadBackendKind) -> @types.MultithreadPlatform
 
-pub fn multithread_platform_native_c() -> MultithreadPlatform
+pub fn multithread_platform_native_c() -> @types.MultithreadPlatform
 
-pub fn multithread_platform_node_worker() -> MultithreadPlatform
+pub fn multithread_platform_node_worker() -> @types.MultithreadPlatform
 
-pub fn multithread_platform_unsupported(backend_kind? : ThreadBackendKind) -> MultithreadPlatform
+pub fn multithread_platform_unsupported(backend_kind? : @types.ThreadBackendKind) -> @types.MultithreadPlatform
 
-pub fn multithread_platform_wasi_threads() -> MultithreadPlatform
+pub fn multithread_platform_wasi_threads() -> @types.MultithreadPlatform
 
-pub fn multithread_platform_web_worker() -> MultithreadPlatform
+pub fn multithread_platform_web_worker() -> @types.MultithreadPlatform
 
-pub fn mutex_ops_unsupported() -> MutexOps
+pub fn mutex_ops_unsupported() -> @types.MutexOps
 
-pub fn mutex_ref(AtomicI32Ref) -> MutexRef
+pub fn mutex_ref(@types.AtomicI32Ref) -> @types.MutexRef
 
-pub fn native_capabilities() -> PlatformCapabilities
+pub fn native_capabilities() -> @types.PlatformCapabilities
 
-pub fn node_worker_capabilities() -> PlatformCapabilities
+pub fn node_worker_capabilities() -> @types.PlatformCapabilities
 
-pub fn platform_capabilities(supports_join? : Bool, supports_detach? : Bool, supports_wait_timeout? : Bool, supports_blocking_wait_on_main_thread? : Bool) -> PlatformCapabilities
+pub fn platform_capabilities(supports_join? : Bool, supports_detach? : Bool, supports_wait_timeout? : Bool, supports_blocking_wait_on_main_thread? : Bool) -> @types.PlatformCapabilities
 
-pub fn registered_entry_double() -> RegisteredEntry
+pub fn registered_entry_double() -> @types.RegisteredEntry
 
-pub fn registered_entry_from_id(Int) -> RegisteredEntry?
+pub fn registered_entry_from_id(Int) -> @types.RegisteredEntry?
 
-pub fn registered_entry_increment() -> RegisteredEntry
+pub fn registered_entry_increment() -> @types.RegisteredEntry
 
-pub fn registered_entry_passthrough() -> RegisteredEntry
+pub fn registered_entry_passthrough() -> @types.RegisteredEntry
 
-pub fn registered_entry_shared_counter_add() -> RegisteredEntry
+pub fn registered_entry_shared_counter_add() -> @types.RegisteredEntry
 
-pub fn registered_entry_shared_counter_mutex() -> RegisteredEntry
+pub fn registered_entry_shared_counter_mutex() -> @types.RegisteredEntry
 
-pub fn registered_entry_to_id(RegisteredEntry) -> Int
+pub fn registered_entry_to_id(@types.RegisteredEntry) -> Int
 
-pub fn shared_memory(Int, Int) -> Result[SharedMemory, ThreadError]
+pub fn shared_memory(Int, Int) -> Result[@types.SharedMemory, @types.ThreadError]
 
 pub fn shared_start_arg_decode(Int) -> SharedStartArgDecoded
 
-pub fn shared_start_arg_encode(Int, Int) -> Result[Int, ThreadError]
+pub fn shared_start_arg_encode(Int, Int) -> Result[Int, @types.ThreadError]
 
-pub fn spawn_options(detached? : Bool, stack_size? : Int, name? : String) -> SpawnOptions
+pub fn spawn_options(detached? : Bool, stack_size? : Int, name? : String) -> @types.SpawnOptions
 
-pub fn spawn_spec(Int, Int, options? : SpawnOptions) -> SpawnSpec
+pub fn spawn_spec(Int, Int, options? : @types.SpawnOptions) -> @types.SpawnSpec
 
-pub fn spawn_spec_registered(RegisteredEntry, Int, options? : SpawnOptions) -> SpawnSpec
+pub fn spawn_spec_registered(@types.RegisteredEntry, Int, options? : @types.SpawnOptions) -> @types.SpawnSpec
 
 pub fn task_cond() -> @cond_var.Cond
 
@@ -93,183 +94,94 @@ pub fn task_semaphore_release(@semaphore.Semaphore) -> Unit
 
 pub fn task_semaphore_try_acquire(@semaphore.Semaphore) -> Bool
 
-pub fn thread_detach(MultithreadPlatform, Int) -> Result[Unit, ThreadError]
+pub fn thread_detach(@types.MultithreadPlatform, Int) -> Result[Unit, @types.ThreadError]
 
-pub fn thread_error_host_failure(String) -> ThreadError
+pub fn thread_error_host_failure(String) -> @types.ThreadError
 
-pub fn thread_error_resource_exhausted() -> ThreadError
+pub fn thread_error_resource_exhausted() -> @types.ThreadError
 
-pub fn thread_join(MultithreadPlatform, Int) -> Result[Int, ThreadError]
+pub fn thread_join(@types.MultithreadPlatform, Int) -> Result[Int, @types.ThreadError]
 
-pub async fn thread_join_async(MultithreadPlatform, Int, poll_interval_ms? : Int) -> Result[Int, ThreadError]
+pub async fn thread_join_async(@types.MultithreadPlatform, Int, poll_interval_ms? : Int) -> Result[Int, @types.ThreadError]
 
-pub async fn thread_join_portable(MultithreadPlatform, Int, poll_interval_ms? : Int) -> Result[Int, ThreadError]
+pub async fn thread_join_portable(@types.MultithreadPlatform, Int, poll_interval_ms? : Int) -> Result[Int, @types.ThreadError]
 
-pub fn thread_ops((SpawnSpec) -> Result[Int, ThreadError], (Int) -> Result[Int, ThreadError], (Int) -> Result[Int?, ThreadError], (Int) -> Result[Unit, ThreadError], () -> Int) -> ThreadOps
+pub fn thread_ops((@types.SpawnSpec) -> Result[Int, @types.ThreadError], (Int) -> Result[Int, @types.ThreadError], (Int) -> Result[Int?, @types.ThreadError], (Int) -> Result[Unit, @types.ThreadError], () -> Int) -> @types.ThreadOps
 
-pub fn thread_ops_unsupported() -> ThreadOps
+pub fn thread_ops_unsupported() -> @types.ThreadOps
 
-pub async fn thread_spawn_join_portable(MultithreadPlatform, SpawnSpec, poll_interval_ms? : Int) -> Result[Int, ThreadError]
+pub async fn thread_spawn_join_portable(@types.MultithreadPlatform, @types.SpawnSpec, poll_interval_ms? : Int) -> Result[Int, @types.ThreadError]
 
-pub fn threads_auto() -> MultithreadPlatform
+pub fn threads_auto() -> @types.MultithreadPlatform
 
-pub fn threads_backend_kind(MultithreadPlatform) -> ThreadBackendKind
+pub fn threads_backend_kind(@types.MultithreadPlatform) -> @types.ThreadBackendKind
 
-pub fn threads_for_backend(ThreadBackendKind) -> MultithreadPlatform
+pub fn threads_for_backend(@types.ThreadBackendKind) -> @types.MultithreadPlatform
 
-pub async fn threads_join(MultithreadPlatform, Int, poll_interval_ms? : Int) -> Result[Int, ThreadError]
+pub async fn threads_join(@types.MultithreadPlatform, Int, poll_interval_ms? : Int) -> Result[Int, @types.ThreadError]
 
-pub fn threads_join_blocking(MultithreadPlatform, Int) -> Result[Int, ThreadError]
+pub fn threads_join_blocking(@types.MultithreadPlatform, Int) -> Result[Int, @types.ThreadError]
 
-pub fn threads_spawn(MultithreadPlatform, Int, Int, options? : SpawnOptions) -> Result[Int, ThreadError]
+pub fn threads_spawn(@types.MultithreadPlatform, Int, Int, options? : @types.SpawnOptions) -> Result[Int, @types.ThreadError]
 
-pub async fn threads_spawn_join(MultithreadPlatform, Int, Int, options? : SpawnOptions, poll_interval_ms? : Int) -> Result[Int, ThreadError]
+pub async fn threads_spawn_join(@types.MultithreadPlatform, Int, Int, options? : @types.SpawnOptions, poll_interval_ms? : Int) -> Result[Int, @types.ThreadError]
 
-pub fn threads_spawn_join_blocking(MultithreadPlatform, Int, Int, options? : SpawnOptions) -> Result[Int, ThreadError]
+pub fn threads_spawn_join_blocking(@types.MultithreadPlatform, Int, Int, options? : @types.SpawnOptions) -> Result[Int, @types.ThreadError]
 
-pub async fn threads_spawn_join_registered(MultithreadPlatform, RegisteredEntry, Int, options? : SpawnOptions, poll_interval_ms? : Int) -> Result[Int, ThreadError]
+pub async fn threads_spawn_join_registered(@types.MultithreadPlatform, @types.RegisteredEntry, Int, options? : @types.SpawnOptions, poll_interval_ms? : Int) -> Result[Int, @types.ThreadError]
 
-pub fn threads_spawn_join_registered_blocking(MultithreadPlatform, RegisteredEntry, Int, options? : SpawnOptions) -> Result[Int, ThreadError]
+pub fn threads_spawn_join_registered_blocking(@types.MultithreadPlatform, @types.RegisteredEntry, Int, options? : @types.SpawnOptions) -> Result[Int, @types.ThreadError]
 
-pub fn threads_spawn_registered(MultithreadPlatform, RegisteredEntry, Int, options? : SpawnOptions) -> Result[Int, ThreadError]
+pub fn threads_spawn_registered(@types.MultithreadPlatform, @types.RegisteredEntry, Int, options? : @types.SpawnOptions) -> Result[Int, @types.ThreadError]
 
-pub fn wait_caller_main_thread() -> WaitCallerContext
+pub fn wait_caller_main_thread() -> @types.WaitCallerContext
 
-pub fn wait_caller_worker_thread() -> WaitCallerContext
+pub fn wait_caller_worker_thread() -> @types.WaitCallerContext
 
-pub fn wait_not_equal() -> WaitResult
+pub fn wait_not_equal() -> @types.WaitResult
 
-pub fn wait_ok() -> WaitResult
+pub fn wait_ok() -> @types.WaitResult
 
-pub fn wait_timed_out() -> WaitResult
+pub fn wait_timed_out() -> @types.WaitResult
 
-pub fn wasi_threads_capabilities() -> PlatformCapabilities
+pub fn wasi_threads_capabilities() -> @types.PlatformCapabilities
 
-pub fn web_worker_capabilities() -> PlatformCapabilities
+pub fn web_worker_capabilities() -> @types.PlatformCapabilities
 
 // Errors
 
 // Types and methods
-pub struct AtomicI32Ref {
-  memory : SharedMemory
-  offset : Int
-}
-
-pub struct AtomicOps {
-  load_i32 : (AtomicI32Ref) -> Result[Int, ThreadError]
-  store_i32 : (AtomicI32Ref, Int) -> Result[Unit, ThreadError]
-  add_i32 : (AtomicI32Ref, Int) -> Result[Int, ThreadError]
-  compare_exchange_i32 : (AtomicI32Ref, Int, Int) -> Result[Int, ThreadError]
-  wait_i32 : (AtomicI32Ref, Int, Int64?) -> Result[WaitResult, ThreadError]
-  notify_one_i32 : (AtomicI32Ref) -> Result[Int, ThreadError]
-  notify_all_i32 : (AtomicI32Ref) -> Result[Int, ThreadError]
-}
-
-#alias(Threads)
-pub struct MultithreadPlatform {
-  backend_kind : ThreadBackendKind
-  thread : ThreadOps
-  atomics : AtomicOps
-  mutex : MutexOps
-  capabilities : PlatformCapabilities
-}
-
-pub struct MutexOps {
-  lock : (MutexRef) -> Result[Unit, ThreadError]
-  try_lock : (MutexRef) -> Result[Bool, ThreadError]
-  unlock : (MutexRef) -> Result[Unit, ThreadError]
-}
-
-pub struct MutexRef {
-  state : AtomicI32Ref
-}
-
-pub struct PlatformCapabilities {
-  supports_join : Bool
-  supports_detach : Bool
-  supports_wait_timeout : Bool
-  supports_blocking_wait_on_main_thread : Bool
-}
-
-pub enum RegisteredEntry {
-  EntryPassthrough
-  EntryIncrement
-  EntryDouble
-  EntrySharedCounterAdd
-  EntrySharedCounterMutex
-}
-pub impl Eq for RegisteredEntry
-pub impl Show for RegisteredEntry
-
-pub struct SharedMemory {
-  memory_id : Int
-  byte_length : Int
-}
-
 pub struct SharedStartArgDecoded {
   memory_id : Int
   local_arg : Int
 }
 
-pub struct SpawnOptions {
-  detached : Bool
-  stack_size : Int?
-  name : String?
-}
-
-pub struct SpawnSpec {
-  entry_id : Int
-  start_arg : Int
-  options : SpawnOptions
-}
-
-pub enum ThreadBackendKind {
-  BackendNative
-  BackendNodeWorker
-  BackendWebWorker
-  BackendWasiThreads
-}
-pub impl Eq for ThreadBackendKind
-pub impl Show for ThreadBackendKind
-
-pub enum ThreadError {
-  Unsupported(String)
-  InvalidArgument(String)
-  ResourceExhausted
-  HostFailure(String)
-}
-pub impl Eq for ThreadError
-pub impl Show for ThreadError
-
-pub struct ThreadOps {
-  spawn : (SpawnSpec) -> Result[Int, ThreadError]
-  join : (Int) -> Result[Int, ThreadError]
-  try_join : (Int) -> Result[Int?, ThreadError]
-  detach : (Int) -> Result[Unit, ThreadError]
-  current_thread_id : () -> Int
-}
-
-pub enum WaitCallerContext {
-  CallerMainThread
-  CallerWorkerThread
-}
-pub impl Eq for WaitCallerContext
-pub impl Show for WaitCallerContext
-
-pub enum WaitResult {
-  WaitOk
-  WaitNotEqual
-  WaitTimedOut
-}
-pub impl Eq for WaitResult
-pub impl Show for WaitResult
-
 // Type aliases
+pub using @types {type AtomicI32Ref}
+
 pub type AtomicOffset = Int
+
+pub using @types {type AtomicOps}
 
 pub type EntryId = Int
 
+pub using @types {type MultithreadPlatform}
+
+pub using @types {type MutexOps}
+
+pub using @types {type MutexRef}
+
+pub using @types {type PlatformCapabilities}
+
+pub using @types {type RegisteredEntry}
+
+pub using @types {type SharedMemory}
+
 pub type SharedMemoryId = Int
+
+pub using @types {type SpawnOptions}
+
+pub using @types {type SpawnSpec}
 
 pub type StartArg = Int
 
@@ -277,7 +189,19 @@ pub using @cond_var {type Cond as TaskCond}
 
 pub using @semaphore {type Semaphore as TaskSemaphore}
 
+pub using @types {type ThreadBackendKind}
+
+pub using @types {type ThreadError}
+
 pub type ThreadId = Int
+
+pub using @types {type ThreadOps}
+
+pub using @types {type MultithreadPlatform as Threads}
+
+pub using @types {type WaitCallerContext}
+
+pub using @types {type WaitResult}
 
 // Traits
 

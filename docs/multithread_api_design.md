@@ -28,6 +28,13 @@ MoonBit 本体が直接マルチスレッド機能を持たない前提で、次
 
 `multithread_platform_unsupported()` は契約テスト/段階導入用の no-op backend。
 
+## Source Layout Policy
+
+- backend 実装の正本は `src/backend/<backend>/` 配下に置く。
+- `src/backend_*.mbt` / `src/backend_native.c` は build 互換のためのミラーとして維持する。
+- ミラー整合性は `scripts/check_backend_mirrors.sh` で検証し、
+  更新時は `scripts/sync_backend_mirrors.sh` を使う。
+
 ## Task Sync Layer
 
 thread/atomic backend とは別に、task 同期 API を高レイヤで提供する。
