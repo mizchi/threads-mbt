@@ -2,7 +2,7 @@
 package "mizchi/threads/examples/shared_counter"
 
 // Values
-pub async fn run_shared_counter_example(threads? : Int, loops_per_thread? : Int) -> Unit
+pub async fn run_shared_counter_example(threads? : Int32, loops_per_thread? : Int32) -> Unit
 
 // Errors
 
@@ -11,4 +11,3 @@ pub async fn run_shared_counter_example(threads? : Int, loops_per_thread? : Int)
 // Type aliases
 
 // Traits
-

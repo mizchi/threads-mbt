@@ -18,9 +18,9 @@ pub fn multithread_platform_wasi_threads() -> @types.MultithreadPlatform
 
 pub fn multithread_platform_web_worker() -> @types.MultithreadPlatform
 
-pub async fn thread_join_portable(@types.MultithreadPlatform, Int, poll_interval_ms? : Int) -> Result[Int, @types.ThreadError]
+pub async fn thread_join_portable(@types.MultithreadPlatform, Int32, poll_interval_ms? : Int32) -> Result[Int32, @types.ThreadError]
 
-pub async fn thread_spawn_join_portable(@types.MultithreadPlatform, @types.SpawnSpec, poll_interval_ms? : Int) -> Result[Int, @types.ThreadError]
+pub async fn thread_spawn_join_portable(@types.MultithreadPlatform, @types.SpawnSpec, poll_interval_ms? : Int32) -> Result[Int32, @types.ThreadError]
 
 // Errors
 
@@ -29,4 +29,3 @@ pub async fn thread_spawn_join_portable(@types.MultithreadPlatform, @types.Spawn
 // Type aliases
 
 // Traits
-

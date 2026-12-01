@@ -9,8 +9,8 @@ fn expect(condition : Bool, message : String) -> Unit {
 
 ///|
 pub async fn run_shared_counter_example(
-  threads? : Int = 4,
-  loops_per_thread? : Int = 1_000,
+  threads~ : Int32 = 4,
+  loops_per_thread~ : Int32 = 1_000,
 ) -> Unit {
   let mt = @threads.threads_auto()
   let label = @threads.threads_backend_kind(mt).to_string()
@@ -20,7 +20,7 @@ pub async fn run_shared_counter_example(
   (mt.atomics.store_i32)(counter, 0).unwrap()
 
   let start_arg = @threads.shared_start_arg_encode(memory_id, loops_per_thread).unwrap()
-  let thread_ids = Array::new(capacity=threads)
+  let thread_ids = Array(capacity=threads)
   for _ in 0..<threads {
     let thread_id = @threads.threads_spawn_registered(
       mt,
@@ -30,16 +30,12 @@ pub async fn run_shared_counter_example(
     thread_ids.push(thread_id)
   }
 
-  let joined_total = loop (0, 0) {
-    (i, sum) =>
-      if i >= thread_ids.length() {
-        break sum
-      } else {
-        continue (
-            i + 1,
-            sum + @threads.threads_join(mt, thread_ids[i]).unwrap(),
-          )
-      }
+  let joined_total = for i = 0, sum = 0 {
+    if i >= thread_ids.length() {
+      break sum
+    } else {
+      continue i + 1, sum + @threads.threads_join(mt, thread_ids[i]).unwrap()
+    }
   }
 
   let current = (mt.atomics.load_i32)(counter).unwrap()

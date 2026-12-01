@@ -1,11 +1,12 @@
 import {
-  "mizchi/threads" @threads,
-  "mizchi/threads/bench" @bench,
-  "moonbitlang/async" @async,
+  "mizchi/threads",
+  "mizchi/threads/bench",
+  "moonbitlang/async",
 }
 
+pkgtype(kind: "executable")
+
 options(
-  "is-main": true,
   targets: {
     "main.mbt": [ "js" ],
     "main_stub.mbt": [ "native", "wasm", "wasm-gc" ],

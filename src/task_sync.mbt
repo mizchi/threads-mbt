@@ -5,8 +5,11 @@ pub type TaskSemaphore = @async_semaphore.Semaphore
 pub type TaskCond = @async_cond_var.Cond
 
 ///|
-pub fn task_semaphore(size : Int, initial_value? : Int = size) -> TaskSemaphore {
-  @async_semaphore.Semaphore::new(size, initial_value~)
+pub fn task_semaphore(
+  size : Int32,
+  initial_value~ : Int32 = size,
+) -> TaskSemaphore {
+  @async_semaphore.Semaphore::Semaphore(size, initial_value~)
 }
 
 ///|
@@ -26,7 +29,7 @@ pub fn task_semaphore_release(sem : TaskSemaphore) -> Unit {
 
 ///|
 pub fn task_cond() -> TaskCond {
-  @async_cond_var.Cond::new()
+  @async_cond_var.Cond::Cond()
 }
 
 ///|

@@ -1,6 +1,6 @@
 ///|
 test "wasi backend: capability baseline" {
-  let platform = multithread_platform_wasi_threads()
+  let platform = @backend.multithread_platform_wasi_threads()
   assert_eq(platform.backend_kind, @types.backend_wasi_threads())
   assert_eq(platform.capabilities.supports_join, true)
   assert_eq(platform.capabilities.supports_detach, true)
@@ -10,9 +10,9 @@ test "wasi backend: capability baseline" {
 
 ///|
 test "wasi backend: join delegates to backend operation" {
-  let platform = multithread_platform_wasi_threads()
+  let platform = @backend.multithread_platform_wasi_threads()
 
-  inspect(
+  debug_inspect(
     @types.thread_join(platform, 1),
     content="Err(Unsupported(\"thread.join is not configured\"))",
   )

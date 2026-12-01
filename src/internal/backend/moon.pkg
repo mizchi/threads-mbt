@@ -1,5 +1,5 @@
 import {
-  "mizchi/threads/internal/types" @types,
+  "mizchi/threads/internal/types",
 }
 
 import {
@@ -7,7 +7,6 @@ import {
 } for "test"
 
 options(
-  link: { "native": { "cc-link-flags": "-lpthread" } },
   "native-stub": [ "native.c" ],
   targets: {
     "js_only_stubs.mbt": [ "native", "wasm", "wasm-gc" ],

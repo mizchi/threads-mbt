@@ -1,11 +1,12 @@
 import {
-  "mizchi/threads" @threads,
-  "moonbitlang/core/env" @env,
-  "moonbitlang/core/strconv" @strconv,
+  "mizchi/threads",
+  "moonbitlang/core/env",
+  "moonbitlang/core/string",
 }
 
+pkgtype(kind: "executable")
+
 options(
-  "is-main": true,
   targets: {
     "clock_js.mbt": [ "js" ],
     "clock_native.mbt": [ "native" ],

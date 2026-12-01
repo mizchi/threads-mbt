@@ -119,8 +119,8 @@ pub fn wait_caller_worker_thread() -> WaitCallerContext {
 
 ///|
 pub fn spawn_options(
-  detached? : Bool = false,
-  stack_size? : Int,
+  detached~ : Bool = false,
+  stack_size? : Int32,
   name? : String,
 ) -> SpawnOptions {
   @types.spawn_options(detached~, stack_size?, name?)
@@ -130,7 +130,7 @@ pub fn spawn_options(
 pub fn spawn_spec(
   entry_id : EntryId,
   start_arg : StartArg,
-  options? : SpawnOptions = spawn_options(),
+  options~ : SpawnOptions = spawn_options(),
 ) -> SpawnSpec {
   @types.spawn_spec(entry_id, start_arg, options~)
 }
@@ -139,7 +139,7 @@ pub fn spawn_spec(
 pub fn spawn_spec_registered(
   entry : RegisteredEntry,
   start_arg : StartArg,
-  options? : SpawnOptions = spawn_options(),
+  options~ : SpawnOptions = spawn_options(),
 ) -> SpawnSpec {
   @types.spawn_spec_registered(entry, start_arg, options~)
 }
@@ -147,7 +147,7 @@ pub fn spawn_spec_registered(
 ///|
 pub fn shared_memory(
   memory_id : SharedMemoryId,
-  byte_length : Int,
+  byte_length : Int32,
 ) -> Result[SharedMemory, ThreadError] {
   @types.shared_memory(memory_id, byte_length)
 }
@@ -168,8 +168,8 @@ pub fn mutex_ref(state : AtomicI32Ref) -> MutexRef {
 ///|
 pub fn thread_ops(
   spawn : (SpawnSpec) -> Result[ThreadId, ThreadError],
-  join : (ThreadId) -> Result[Int, ThreadError],
-  try_join : (ThreadId) -> Result[Int?, ThreadError],
+  join : (ThreadId) -> Result[Int32, ThreadError],
+  try_join : (ThreadId) -> Result[Int32?, ThreadError],
   detach : (ThreadId) -> Result[Unit, ThreadError],
   current_thread_id : () -> ThreadId,
 ) -> ThreadOps {
@@ -193,10 +193,10 @@ pub fn mutex_ops_unsupported() -> MutexOps {
 
 ///|
 pub fn platform_capabilities(
-  supports_join? : Bool = true,
-  supports_detach? : Bool = true,
-  supports_wait_timeout? : Bool = true,
-  supports_blocking_wait_on_main_thread? : Bool = true,
+  supports_join~ : Bool = true,
+  supports_detach~ : Bool = true,
+  supports_wait_timeout~ : Bool = true,
+  supports_blocking_wait_on_main_thread~ : Bool = true,
 ) -> PlatformCapabilities {
   @types.platform_capabilities(
     supports_join~,
@@ -239,7 +239,7 @@ pub fn multithread_platform(
   thread : ThreadOps,
   atomics : AtomicOps,
   mutex : MutexOps,
-  capabilities? : PlatformCapabilities = default_capabilities_for_backend(
+  capabilities~ : PlatformCapabilities = default_capabilities_for_backend(
     backend_kind,
   ),
 ) -> MultithreadPlatform {
@@ -254,7 +254,7 @@ pub fn multithread_platform(
 
 ///|
 pub fn multithread_platform_unsupported(
-  backend_kind? : ThreadBackendKind = @types.BackendWasiThreads,
+  backend_kind~ : ThreadBackendKind = @types.BackendWasiThreads,
 ) -> MultithreadPlatform {
   @types.multithread_platform_unsupported(backend_kind~)
 }
@@ -263,8 +263,8 @@ pub fn multithread_platform_unsupported(
 pub async fn thread_join_async(
   platform : MultithreadPlatform,
   thread_id : ThreadId,
-  poll_interval_ms? : Int = 1,
-) -> Result[Int, ThreadError] {
+  poll_interval_ms~ : Int32 = 1,
+) -> Result[Int32, ThreadError] {
   @types.thread_join_async(platform, thread_id, poll_interval_ms~)
 }
 
@@ -272,7 +272,7 @@ pub async fn thread_join_async(
 pub fn thread_join(
   platform : MultithreadPlatform,
   thread_id : ThreadId,
-) -> Result[Int, ThreadError] {
+) -> Result[Int32, ThreadError] {
   @types.thread_join(platform, thread_id)
 }
 
@@ -288,9 +288,9 @@ pub fn thread_detach(
 pub fn atomic_wait_i32(
   platform : MultithreadPlatform,
   addr : AtomicI32Ref,
-  expect : Int,
+  expect : Int32,
   timeout_ns? : Int64,
-  caller_context? : WaitCallerContext = @types.CallerWorkerThread,
+  caller_context~ : WaitCallerContext = @types.CallerWorkerThread,
 ) -> Result[WaitResult, ThreadError] {
   @types.atomic_wait_i32(platform, addr, expect, timeout_ns?, caller_context~)
 }
@@ -348,8 +348,8 @@ pub fn multithread_platform_auto() -> MultithreadPlatform {
 pub async fn thread_join_portable(
   platform : MultithreadPlatform,
   thread_id : ThreadId,
-  poll_interval_ms? : Int = 1,
-) -> Result[Int, ThreadError] {
+  poll_interval_ms~ : Int32 = 1,
+) -> Result[Int32, ThreadError] {
   @backend.thread_join_portable(platform, thread_id, poll_interval_ms~)
 }
 
@@ -357,8 +357,8 @@ pub async fn thread_join_portable(
 pub async fn thread_spawn_join_portable(
   platform : MultithreadPlatform,
   spec : SpawnSpec,
-  poll_interval_ms? : Int = 1,
-) -> Result[Int, ThreadError] {
+  poll_interval_ms~ : Int32 = 1,
+) -> Result[Int32, ThreadError] {
   @backend.thread_spawn_join_portable(platform, spec, poll_interval_ms~)
 }
 

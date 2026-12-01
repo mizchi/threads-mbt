@@ -1,29 +1,29 @@
 ///|
-extern "wasm" fn trap_unreachable_i32() -> Int =
+extern "wasm" fn trap_unreachable_i32() -> Int32 =
   #|(func (result i32) unreachable)
 
 ///|
-extern "wasm" fn raw_atomic_load_i32(ptr : Int) -> Int =
+extern "wasm" fn raw_atomic_load_i32(ptr : Int32) -> Int32 =
   #|(func (param i32) (result i32) (i32.atomic.load (local.get 0)))
 
 ///|
-extern "wasm" fn raw_atomic_add_i32(ptr : Int, delta : Int) -> Int =
+extern "wasm" fn raw_atomic_add_i32(ptr : Int32, delta : Int32) -> Int32 =
   #|(func (param i32 i32) (result i32) (i32.atomic.rmw.add (local.get 0) (local.get 1)))
 
 ///|
-extern "wasm" fn raw_atomic_notify(ptr : Int, count : Int) -> Int =
+extern "wasm" fn raw_atomic_notify(ptr : Int32, count : Int32) -> Int32 =
   #|(func (param i32 i32) (result i32) (memory.atomic.notify (local.get 0) (local.get 1)))
 
 ///|
-extern "wasm" fn raw_atomic_store_i32(ptr : Int, next : Int) -> Int =
+extern "wasm" fn raw_atomic_store_i32(ptr : Int32, next : Int32) -> Int32 =
   #|(func (param i32 i32) (result i32) (i32.atomic.store (local.get 0) (local.get 1)) (i32.const 0))
 
 ///|
 extern "wasm" fn raw_atomic_wait_i32(
-  ptr : Int,
-  expect : Int,
+  ptr : Int32,
+  expect : Int32,
   timeout_ns : Int64,
-) -> Int =
+) -> Int32 =
   #|(func (param i32 i32 i64) (result i32) (memory.atomic.wait32 (local.get 0) (local.get 1) (local.get 2)))
 
 ///|
@@ -37,82 +37,82 @@ fn expect(condition : Bool) -> Unit {
 }
 
 ///|
-fn assert_int(actual : Int, expected : Int) -> Unit {
+fn assert_int(actual : Int32, expected : Int32) -> Unit {
   expect(actual == expected)
 }
 
 ///|
-fn shared_slot0_base_ptr() -> Int {
+fn shared_slot0_base_ptr() -> Int32 {
   64 * 65_536
 }
 
 ///|
-fn shared_slot0_counter_ptr() -> Int {
+fn shared_slot0_counter_ptr() -> Int32 {
   shared_slot0_base_ptr()
 }
 
 ///|
-fn shared_slot0_tid_ptr() -> Int {
+fn shared_slot0_tid_ptr() -> Int32 {
   shared_slot0_base_ptr() + 4
 }
 
 ///|
-fn shared_decode_entry1_ptr() -> Int {
+fn shared_decode_entry1_ptr() -> Int32 {
   shared_slot0_base_ptr() + 8
 }
 
 ///|
-fn shared_decode_start1_ptr() -> Int {
+fn shared_decode_start1_ptr() -> Int32 {
   shared_slot0_base_ptr() + 12
 }
 
 ///|
-fn shared_decode_entry2_ptr() -> Int {
+fn shared_decode_entry2_ptr() -> Int32 {
   shared_slot0_base_ptr() + 16
 }
 
 ///|
-fn shared_decode_start2_ptr() -> Int {
+fn shared_decode_start2_ptr() -> Int32 {
   shared_slot0_base_ptr() + 20
 }
 
 ///|
-fn shared_tls_a_ptr() -> Int {
+fn shared_tls_a_ptr() -> Int32 {
   shared_slot0_base_ptr() + 24
 }
 
 ///|
-fn shared_tls_b_ptr() -> Int {
+fn shared_tls_b_ptr() -> Int32 {
   shared_slot0_base_ptr() + 28
 }
 
 ///|
-fn shared_gate_ptr() -> Int {
+fn shared_gate_ptr() -> Int32 {
   shared_slot0_base_ptr() + 32
 }
 
 ///|
-fn shared_done_ptr() -> Int {
+fn shared_done_ptr() -> Int32 {
   shared_slot0_base_ptr() + 36
 }
 
 ///|
-fn shared_ready_a_ptr() -> Int {
+fn shared_ready_a_ptr() -> Int32 {
   shared_slot0_base_ptr() + 40
 }
 
 ///|
-fn spawn_meta_counter_ptr() -> Int {
+fn spawn_meta_counter_ptr() -> Int32 {
   63 * 65_536
 }
 
 ///|
-fn spawn_meta_max_slots() -> Int {
+fn spawn_meta_max_slots() -> Int32 {
   (65_536 - 4) / 8
 }
 
 ///|
-fn run_entry(entry_id : Int, start_arg : Int) -> Int {
+fn run_entry(entry_id : Int32, start_arg : Int32) -> Int32 {
   match entry_id {
     0 => start_arg
     1 => start_arg + 1
@@ -125,7 +125,7 @@ fn run_entry(entry_id : Int, start_arg : Int) -> Int {
 fn wait_until(
   platform : @threads.MultithreadPlatform,
   counter_addr : @threads.AtomicI32Ref,
-  target : Int,
+  target : Int32,
 ) -> Bool {
   loop 0 {
     i =>
@@ -175,10 +175,10 @@ fn wait_gate_open() -> Unit {
 }
 
 ///|
-pub fn wasi_thread_start(tid : Int, start_arg : Int) -> Unit {
+pub fn wasi_thread_start(tid : Int32, start_arg : Int32) -> Unit {
   let delta = @threads.wasi_thread_start_dispatch_i32(tid, start_arg, fn(
-    decoded_entry_id : Int,
-    decoded_start_arg : Int,
+    decoded_entry_id : Int32,
+    decoded_start_arg : Int32,
   ) {
     let bound_tid = @threads.wasi_current_thread_id()
     if bound_tid <= 0 {

@@ -1,118 +1,118 @@
 ///|
-fn wasi_thread_spawn(start_arg : Int) -> Int = "wasi" "thread-spawn"
+fn wasi_thread_spawn(start_arg : Int32) -> Int32 = "wasi" "thread-spawn"
 
 ///|
-extern "wasm" fn wasi_memory_size_pages() -> Int =
+extern "wasm" fn wasi_memory_size_pages() -> Int32 =
   #|(func (result i32) (memory.size))
 
 ///|
-extern "wasm" fn wasi_memory_grow_pages(delta_pages : Int) -> Int =
+extern "wasm" fn wasi_memory_grow_pages(delta_pages : Int32) -> Int32 =
   #|(func (param i32) (result i32) (memory.grow (local.get 0)))
 
 ///|
-extern "wasm" fn wasi_atomic_load_i32_raw(ptr : Int) -> Int =
+extern "wasm" fn wasi_atomic_load_i32_raw(ptr : Int32) -> Int32 =
   #|(func (param i32) (result i32) (i32.atomic.load (local.get 0)))
 
 ///|
-extern "wasm" fn wasi_atomic_store_i32_raw(ptr : Int, next : Int) -> Int =
+extern "wasm" fn wasi_atomic_store_i32_raw(ptr : Int32, next : Int32) -> Int32 =
   #|(func (param i32 i32) (result i32) (i32.atomic.store (local.get 0) (local.get 1)) (i32.const 0))
 
 ///|
-extern "wasm" fn wasi_atomic_add_i32_raw(ptr : Int, delta : Int) -> Int =
+extern "wasm" fn wasi_atomic_add_i32_raw(ptr : Int32, delta : Int32) -> Int32 =
   #|(func (param i32 i32) (result i32) (i32.atomic.rmw.add (local.get 0) (local.get 1)))
 
 ///|
 extern "wasm" fn wasi_atomic_compare_exchange_i32_raw(
-  ptr : Int,
-  expect : Int,
-  next : Int,
-) -> Int =
+  ptr : Int32,
+  expect : Int32,
+  next : Int32,
+) -> Int32 =
   #|(func (param i32 i32 i32) (result i32) (i32.atomic.rmw.cmpxchg (local.get 0) (local.get 1) (local.get 2)))
 
 ///|
 extern "wasm" fn wasi_atomic_wait_i32_raw(
-  ptr : Int,
-  expect : Int,
+  ptr : Int32,
+  expect : Int32,
   timeout_ns : Int64,
-) -> Int =
+) -> Int32 =
   #|(func (param i32 i32 i64) (result i32) (memory.atomic.wait32 (local.get 0) (local.get 1) (local.get 2)))
 
 ///|
-extern "wasm" fn wasi_atomic_notify_raw(ptr : Int, count : Int) -> Int =
+extern "wasm" fn wasi_atomic_notify_raw(ptr : Int32, count : Int32) -> Int32 =
   #|(func (param i32 i32) (result i32) (memory.atomic.notify (local.get 0) (local.get 1)))
 
 ///|
-fn wasi_page_bytes() -> Int {
+fn wasi_page_bytes() -> Int32 {
   65_536
 }
 
 ///|
-fn wasi_runtime_meta_page() -> Int {
+fn wasi_runtime_meta_page() -> Int32 {
   60
 }
 
 ///|
-fn wasi_current_tid_ptr() -> Int {
+fn wasi_current_tid_ptr() -> Int32 {
   wasi_runtime_meta_page() * wasi_page_bytes()
 }
 
 ///|
-fn wasi_join_meta_page() -> Int {
+fn wasi_join_meta_page() -> Int32 {
   61
 }
 
 ///|
-fn wasi_join_meta_base_ptr() -> Int {
+fn wasi_join_meta_base_ptr() -> Int32 {
   wasi_join_meta_page() * wasi_page_bytes()
 }
 
 ///|
-fn wasi_join_meta_end_addr() -> Int {
+fn wasi_join_meta_end_addr() -> Int32 {
   (wasi_join_meta_page() + 1) * wasi_page_bytes()
 }
 
 ///|
-fn wasi_join_entry_ptr(slot : Int) -> Int {
+fn wasi_join_entry_ptr(slot : Int32) -> Int32 {
   wasi_join_meta_base_ptr() + slot * 8
 }
 
 ///|
-fn wasi_join_state_running() -> Int {
+fn wasi_join_state_running() -> Int32 {
   1
 }
 
 ///|
-fn wasi_join_state_done() -> Int {
+fn wasi_join_state_done() -> Int32 {
   2
 }
 
 ///|
-fn wasi_join_state_consumed() -> Int {
+fn wasi_join_state_consumed() -> Int32 {
   3
 }
 
 ///|
-fn wasi_spawn_meta_page() -> Int {
+fn wasi_spawn_meta_page() -> Int32 {
   63
 }
 
 ///|
-fn wasi_spawn_meta_counter_ptr() -> Int {
+fn wasi_spawn_meta_counter_ptr() -> Int32 {
   wasi_spawn_meta_page() * wasi_page_bytes()
 }
 
 ///|
-fn wasi_spawn_meta_data_ptr(slot : Int) -> Int {
+fn wasi_spawn_meta_data_ptr(slot : Int32) -> Int32 {
   wasi_spawn_meta_counter_ptr() + 4 + slot * 8
 }
 
 ///|
-fn wasi_spawn_meta_end_addr() -> Int {
+fn wasi_spawn_meta_end_addr() -> Int32 {
   (wasi_spawn_meta_page() + 1) * wasi_page_bytes()
 }
 
 ///|
-fn wasi_spawn_meta_max_slots() -> Int {
+fn wasi_spawn_meta_max_slots() -> Int32 {
   (wasi_page_bytes() - 4) / 8
 }
 
@@ -122,52 +122,52 @@ fn has_wasi_spawn_meta_memory() -> Bool {
 }
 
 ///|
-fn wasi_allocator_meta_page() -> Int {
+fn wasi_allocator_meta_page() -> Int32 {
   62
 }
 
 ///|
-fn wasi_allocator_meta_base_ptr() -> Int {
+fn wasi_allocator_meta_base_ptr() -> Int32 {
   wasi_allocator_meta_page() * wasi_page_bytes()
 }
 
 ///|
-fn wasi_allocator_lock_ptr() -> Int {
+fn wasi_allocator_lock_ptr() -> Int32 {
   wasi_allocator_meta_base_ptr()
 }
 
 ///|
-fn wasi_allocator_count_ptr() -> Int {
+fn wasi_allocator_count_ptr() -> Int32 {
   wasi_allocator_meta_base_ptr() + 4
 }
 
 ///|
-fn wasi_allocator_next_free_page_ptr() -> Int {
+fn wasi_allocator_next_free_page_ptr() -> Int32 {
   wasi_allocator_meta_base_ptr() + 8
 }
 
 ///|
-fn wasi_allocator_entry_ptr(index : Int) -> Int {
+fn wasi_allocator_entry_ptr(index : Int32) -> Int32 {
   wasi_allocator_meta_base_ptr() + 16 + index * 16
 }
 
 ///|
-fn wasi_allocator_max_entries() -> Int {
+fn wasi_allocator_max_entries() -> Int32 {
   (wasi_page_bytes() - 16) / 16
 }
 
 ///|
-fn wasi_allocator_meta_end_addr() -> Int {
+fn wasi_allocator_meta_end_addr() -> Int32 {
   (wasi_allocator_meta_page() + 1) * wasi_page_bytes()
 }
 
 ///|
-fn wasi_allocator_first_data_page() -> Int {
+fn wasi_allocator_first_data_page() -> Int32 {
   64
 }
 
 ///|
-fn wasi_lock_acquire(ptr : Int) -> Unit {
+fn wasi_lock_acquire(ptr : Int32) -> Unit {
   if wasi_atomic_compare_exchange_i32_raw(ptr, 0, 1) == 0 {
     ()
   } else {
@@ -177,14 +177,14 @@ fn wasi_lock_acquire(ptr : Int) -> Unit {
 }
 
 ///|
-fn wasi_lock_release(ptr : Int) -> Unit {
+fn wasi_lock_release(ptr : Int32) -> Unit {
   let _ = wasi_atomic_store_i32_raw(ptr, 0)
   let _ = wasi_atomic_notify_raw(ptr, 1)
   ()
 }
 
 ///|
-fn ceil_div(numer : Int, denom : Int) -> Int {
+fn ceil_div(numer : Int32, denom : Int32) -> Int32 {
   if numer <= 0 {
     0
   } else {
@@ -193,7 +193,7 @@ fn ceil_div(numer : Int, denom : Int) -> Int {
 }
 
 ///|
-fn ensure_wasi_memory_capacity_raw(end_addr : Int) -> Bool {
+fn ensure_wasi_memory_capacity_raw(end_addr : Int32) -> Bool {
   if end_addr <= 0 {
     false
   } else {
@@ -209,7 +209,7 @@ fn ensure_wasi_memory_capacity_raw(end_addr : Int) -> Bool {
 }
 
 ///|
-fn wasi_spawn_error(code : Int) -> @types.ThreadError {
+fn wasi_spawn_error(code : Int32) -> @types.ThreadError {
   let errno = -code
   if errno == 48 {
     @types.thread_error_resource_exhausted()
@@ -221,7 +221,7 @@ fn wasi_spawn_error(code : Int) -> @types.ThreadError {
 }
 
 ///|
-fn is_wasi_spawn_payload_ptr(encoded_start_arg : Int) -> Bool {
+fn is_wasi_spawn_payload_ptr(encoded_start_arg : Int32) -> Bool {
   let payload_min = wasi_spawn_meta_counter_ptr() + 4
   let payload_max = wasi_spawn_meta_end_addr()
   encoded_start_arg >= payload_min &&
@@ -230,7 +230,7 @@ fn is_wasi_spawn_payload_ptr(encoded_start_arg : Int) -> Bool {
 }
 
 ///|
-fn decode_wasi_spawn_slot_raw(encoded_start_arg : Int) -> Int {
+fn decode_wasi_spawn_slot_raw(encoded_start_arg : Int32) -> Int32 {
   if is_wasi_spawn_payload_ptr(encoded_start_arg) {
     (encoded_start_arg - (wasi_spawn_meta_counter_ptr() + 4)) / 8
   } else {
@@ -240,8 +240,8 @@ fn decode_wasi_spawn_slot_raw(encoded_start_arg : Int) -> Int {
 
 ///|
 fn decode_wasi_spawn_slot(
-  encoded_start_arg : Int,
-) -> Result[Int, @types.ThreadError] {
+  encoded_start_arg : Int32,
+) -> Result[Int32, @types.ThreadError] {
   let slot = decode_wasi_spawn_slot_raw(encoded_start_arg)
   if slot >= 0 {
     Ok(slot)
@@ -259,9 +259,9 @@ fn ensure_wasi_join_meta_capacity(
 
 ///|
 fn initialize_wasi_join_entry(
-  encoded_start_arg : Int,
+  encoded_start_arg : Int32,
   detached : Bool,
-) -> Result[Int, @types.ThreadError] {
+) -> Result[Int32, @types.ThreadError] {
   match decode_wasi_spawn_slot(encoded_start_arg) {
     Ok(slot) =>
       if slot < 0 || slot >= wasi_spawn_meta_max_slots() {
@@ -311,7 +311,7 @@ fn clear_wasi_join_entry(thread_id : @types.ThreadId) -> Unit {
 fn resolve_wasi_join_entry(
   thread_id : @types.ThreadId,
   op_name : String,
-) -> Result[Int, @types.ThreadError] {
+) -> Result[Int32, @types.ThreadError] {
   if thread_id <= 0 {
     Err(@types.InvalidArgument(op_name + ": thread_id must be > 0"))
   } else {
@@ -333,7 +333,7 @@ fn thread_join_state_invalid(op_name : String) -> @types.ThreadError {
 }
 
 ///|
-fn wait_wasi_join_done(state_ptr : Int) -> Result[Unit, @types.ThreadError] {
+fn wait_wasi_join_done(state_ptr : Int32) -> Result[Unit, @types.ThreadError] {
   loop 0 {
     i =>
       if i >= 1_000_000 {
@@ -367,7 +367,7 @@ fn wait_wasi_join_done(state_ptr : Int) -> Result[Unit, @types.ThreadError] {
 ///|
 fn encode_wasi_spawn_spec(
   spec : @types.SpawnSpec,
-) -> Result[Int, @types.ThreadError] {
+) -> Result[Int32, @types.ThreadError] {
   match
     ensure_wasi_memory_capacity(wasi_spawn_meta_end_addr(), "thread.spawn") {
     Ok(_) => {
@@ -388,7 +388,7 @@ fn encode_wasi_spawn_spec(
 ///|
 pub fn wasi_thread_start_bind(
   tid : @types.ThreadId,
-  encoded_start_arg : Int,
+  encoded_start_arg : Int32,
 ) -> Unit {
   let required_pages = wasi_runtime_meta_page() + 1
   let current_pages = wasi_memory_size_pages()
@@ -409,7 +409,7 @@ pub fn wasi_thread_start_bind(
 }
 
 ///|
-pub fn wasi_thread_start_decode_entry_id(encoded_start_arg : Int) -> Int {
+pub fn wasi_thread_start_decode_entry_id(encoded_start_arg : Int32) -> Int32 {
   if has_wasi_spawn_meta_memory() &&
     is_wasi_spawn_payload_ptr(encoded_start_arg) {
     wasi_atomic_load_i32_raw(encoded_start_arg)
@@ -419,7 +419,7 @@ pub fn wasi_thread_start_decode_entry_id(encoded_start_arg : Int) -> Int {
 }
 
 ///|
-pub fn wasi_thread_start_decode_start_arg(encoded_start_arg : Int) -> Int {
+pub fn wasi_thread_start_decode_start_arg(encoded_start_arg : Int32) -> Int32 {
   if has_wasi_spawn_meta_memory() &&
     is_wasi_spawn_payload_ptr(encoded_start_arg) {
     wasi_atomic_load_i32_raw(encoded_start_arg + 4)
@@ -431,9 +431,9 @@ pub fn wasi_thread_start_decode_start_arg(encoded_start_arg : Int) -> Int {
 ///|
 pub fn wasi_thread_start_dispatch_i32(
   tid : @types.ThreadId,
-  encoded_start_arg : Int,
-  dispatch : (@types.EntryId, @types.StartArg) -> Int,
-) -> Int {
+  encoded_start_arg : Int32,
+  dispatch : (@types.EntryId, @types.StartArg) -> Int32,
+) -> Int32 {
   wasi_thread_start_bind(tid, encoded_start_arg)
   let entry_id = wasi_thread_start_decode_entry_id(encoded_start_arg)
   let start_arg = wasi_thread_start_decode_start_arg(encoded_start_arg)
@@ -443,7 +443,7 @@ pub fn wasi_thread_start_dispatch_i32(
 }
 
 ///|
-pub fn wasi_current_thread_id() -> Int {
+pub fn wasi_current_thread_id() -> Int32 {
   if wasi_memory_size_pages() >= wasi_runtime_meta_page() + 1 {
     wasi_atomic_load_i32_raw(wasi_current_tid_ptr())
   } else {
@@ -452,11 +452,11 @@ pub fn wasi_current_thread_id() -> Int {
 }
 
 ///|
-pub fn wasi_thread_complete(encoded_start_arg : Int, result : Int) -> Unit {
+pub fn wasi_thread_complete(encoded_start_arg : Int32, result : Int32) -> Unit {
   let slot = decode_wasi_spawn_slot_raw(encoded_start_arg)
   if slot < 0 || slot >= wasi_spawn_meta_max_slots() {
     ()
-  } else if not(ensure_wasi_memory_capacity_raw(wasi_join_meta_end_addr())) {
+  } else if !ensure_wasi_memory_capacity_raw(wasi_join_meta_end_addr()) {
     ()
   } else {
     let state_ptr = wasi_join_entry_ptr(slot)
@@ -474,7 +474,7 @@ pub fn wasi_thread_complete(encoded_start_arg : Int, result : Int) -> Unit {
 
 ///|
 fn ensure_wasi_memory_capacity(
-  end_addr : Int,
+  end_addr : Int32,
   op_name : String,
 ) -> Result[Unit, @types.ThreadError] {
   if end_addr <= 0 {
@@ -513,7 +513,7 @@ fn ensure_wasi_allocator_initialized_locked() -> Unit {
 fn resolve_wasi_shared_base_locked(
   memory : @types.SharedMemory,
   op_name : String,
-) -> Result[Int, @types.ThreadError] {
+) -> Result[Int32, @types.ThreadError] {
   ensure_wasi_allocator_initialized_locked()
 
   let count = wasi_atomic_load_i32_raw(wasi_allocator_count_ptr())
@@ -604,7 +604,7 @@ fn resolve_wasi_shared_base_locked(
 fn resolve_wasi_shared_base(
   memory : @types.SharedMemory,
   op_name : String,
-) -> Result[Int, @types.ThreadError] {
+) -> Result[Int32, @types.ThreadError] {
   if memory.memory_id < 0 {
     Err(@types.InvalidArgument(op_name + ": memory_id must be >= 0"))
   } else if memory.byte_length <= 0 {
@@ -630,7 +630,7 @@ fn resolve_wasi_shared_base(
 fn resolve_wasi_i32_ptr(
   addr : @types.AtomicI32Ref,
   op_name : String,
-) -> Result[Int, @types.ThreadError] {
+) -> Result[Int32, @types.ThreadError] {
   match resolve_wasi_shared_base(addr.memory, op_name) {
     Ok(base_addr) => Ok(base_addr + addr.offset)
     Err(err) => Err(err)
@@ -639,7 +639,7 @@ fn resolve_wasi_i32_ptr(
 
 ///|
 fn decode_wait_result_wasi(
-  code : Int,
+  code : Int32,
 ) -> Result[@types.WaitResult, @types.ThreadError] {
   match code {
     0 => Ok(@types.wait_ok())
@@ -856,7 +856,7 @@ fn atomic_ops_wasi_threads() -> @types.AtomicOps {
         Err(err) => Err(err)
       }
     },
-    store_i32: fn(addr : @types.AtomicI32Ref, next : Int) {
+    store_i32: fn(addr : @types.AtomicI32Ref, next : Int32) {
       match resolve_wasi_i32_ptr(addr, "atomic.store_i32") {
         Ok(ptr) => {
           let _ = wasi_atomic_store_i32_raw(ptr, next)
@@ -865,7 +865,7 @@ fn atomic_ops_wasi_threads() -> @types.AtomicOps {
         Err(err) => Err(err)
       }
     },
-    add_i32: fn(addr : @types.AtomicI32Ref, delta : Int) {
+    add_i32: fn(addr : @types.AtomicI32Ref, delta : Int32) {
       match resolve_wasi_i32_ptr(addr, "atomic.add_i32") {
         Ok(ptr) => Ok(wasi_atomic_add_i32_raw(ptr, delta))
         Err(err) => Err(err)
@@ -873,8 +873,8 @@ fn atomic_ops_wasi_threads() -> @types.AtomicOps {
     },
     compare_exchange_i32: fn(
       addr : @types.AtomicI32Ref,
-      expect : Int,
-      next : Int,
+      expect : Int32,
+      next : Int32,
     ) {
       match resolve_wasi_i32_ptr(addr, "atomic.compare_exchange_i32") {
         Ok(ptr) => Ok(wasi_atomic_compare_exchange_i32_raw(ptr, expect, next))
@@ -883,7 +883,7 @@ fn atomic_ops_wasi_threads() -> @types.AtomicOps {
     },
     wait_i32: fn(
       addr : @types.AtomicI32Ref,
-      expect : Int,
+      expect : Int32,
       timeout_ns : Int64?,
     ) {
       let raw_timeout = match timeout_ns {
@@ -914,7 +914,7 @@ fn atomic_ops_wasi_threads() -> @types.AtomicOps {
 }
 
 ///|
-fn wasi_mutex_lock(ptr : Int) -> Unit {
+fn wasi_mutex_lock(ptr : Int32) -> Unit {
   if wasi_atomic_compare_exchange_i32_raw(ptr, 0, 1) == 0 {
     ()
   } else {

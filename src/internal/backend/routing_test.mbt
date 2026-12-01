@@ -1,9 +1,17 @@
 ///|
 test "multithread_platform_for_backend preserves backend kind" {
-  let native = multithread_platform_for_backend(@types.backend_native())
-  let node = multithread_platform_for_backend(@types.backend_node_worker())
-  let web = multithread_platform_for_backend(@types.backend_web_worker())
-  let wasi = multithread_platform_for_backend(@types.backend_wasi_threads())
+  let native = @backend.multithread_platform_for_backend(
+    @types.backend_native(),
+  )
+  let node = @backend.multithread_platform_for_backend(
+    @types.backend_node_worker(),
+  )
+  let web = @backend.multithread_platform_for_backend(
+    @types.backend_web_worker(),
+  )
+  let wasi = @backend.multithread_platform_for_backend(
+    @types.backend_wasi_threads(),
+  )
 
   assert_eq(native.backend_kind, @types.backend_native())
   assert_eq(node.backend_kind, @types.backend_node_worker())
@@ -25,7 +33,7 @@ async test "thread_join_portable uses thread.join on non-web backend" {
     @types.atomic_ops_unsupported(),
     @types.mutex_ops_unsupported(),
   )
-  match thread_join_portable(platform, 1) {
+  match @backend.thread_join_portable(platform, 1) {
     Ok(value) => assert_eq(value, 7)
     Err(_) => assert_true(false)
   }
@@ -47,7 +55,7 @@ async test "thread_join_portable uses async join path on web backend" {
     @types.atomic_ops_unsupported(),
     @types.mutex_ops_unsupported(),
   )
-  match thread_join_portable(platform, 1) {
+  match @backend.thread_join_portable(platform, 1) {
     Ok(value) => assert_eq(value, 11)
     Err(_) => assert_true(false)
   }
@@ -69,7 +77,7 @@ async test "thread_spawn_join_portable propagates spawn error" {
     @types.atomic_ops_unsupported(),
     @types.mutex_ops_unsupported(),
   )
-  match thread_spawn_join_portable(platform, @types.spawn_spec(1, 0)) {
+  match @backend.thread_spawn_join_portable(platform, @types.spawn_spec(1, 0)) {
     Err(@types.ResourceExhausted) => assert_true(true)
     _ => assert_true(false)
   }

@@ -1,9 +1,10 @@
 import {
-  "mizchi/threads" @threads,
+  "mizchi/threads",
 }
 
+pkgtype(kind: "executable")
+
 options(
-  "is-main": true,
   link: {
     "wasm": {
       "exports": [ "wasi_thread_start" ],

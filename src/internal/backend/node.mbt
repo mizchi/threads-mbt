@@ -408,75 +408,75 @@ extern "js" fn atomics_node_error_clear() -> Unit =
   #| }
 
 ///|
-extern "js" fn atomics_node_error_code() -> Int =
+extern "js" fn atomics_node_error_code() -> Int32 =
   #| () => {
   #|   return globalThis.__atomics_node_backend.errorCode();
   #| }
 
 ///|
-extern "js" fn atomics_node_spawn(entry_id : Int, start_arg : Int) -> Int =
+extern "js" fn atomics_node_spawn(entry_id : Int32, start_arg : Int32) -> Int32 =
   #| (entry_id, start_arg) => {
   #|   return globalThis.__atomics_node_backend.spawn(entry_id, start_arg);
   #| }
 
 ///|
-extern "js" fn atomics_node_join(thread_id : Int) -> Int =
+extern "js" fn atomics_node_join(thread_id : Int32) -> Int32 =
   #| (thread_id) => {
   #|   return globalThis.__atomics_node_backend.join(thread_id);
   #| }
 
 ///|
-extern "js" fn atomics_node_detach(thread_id : Int) -> Int =
+extern "js" fn atomics_node_detach(thread_id : Int32) -> Int32 =
   #| (thread_id) => {
   #|   return globalThis.__atomics_node_backend.detach(thread_id);
   #| }
 
 ///|
-extern "js" fn atomics_node_current_thread_id() -> Int =
+extern "js" fn atomics_node_current_thread_id() -> Int32 =
   #| () => {
   #|   return globalThis.__atomics_node_backend.currentThreadId();
   #| }
 
 ///|
 extern "js" fn atomics_node_load_i32(
-  memory_id : Int,
-  byte_length : Int,
-  offset : Int,
-) -> Int =
+  memory_id : Int32,
+  byte_length : Int32,
+  offset : Int32,
+) -> Int32 =
   #| (memory_id, byte_length, offset) => {
   #|   return globalThis.__atomics_node_backend.loadI32(memory_id, byte_length, offset);
   #| }
 
 ///|
 extern "js" fn atomics_node_store_i32(
-  memory_id : Int,
-  byte_length : Int,
-  offset : Int,
-  value : Int,
-) -> Int =
+  memory_id : Int32,
+  byte_length : Int32,
+  offset : Int32,
+  value : Int32,
+) -> Int32 =
   #| (memory_id, byte_length, offset, value) => {
   #|   return globalThis.__atomics_node_backend.storeI32(memory_id, byte_length, offset, value);
   #| }
 
 ///|
 extern "js" fn atomics_node_add_i32(
-  memory_id : Int,
-  byte_length : Int,
-  offset : Int,
-  delta : Int,
-) -> Int =
+  memory_id : Int32,
+  byte_length : Int32,
+  offset : Int32,
+  delta : Int32,
+) -> Int32 =
   #| (memory_id, byte_length, offset, delta) => {
   #|   return globalThis.__atomics_node_backend.addI32(memory_id, byte_length, offset, delta);
   #| }
 
 ///|
 extern "js" fn atomics_node_compare_exchange_i32(
-  memory_id : Int,
-  byte_length : Int,
-  offset : Int,
-  expect : Int,
-  next : Int,
-) -> Int =
+  memory_id : Int32,
+  byte_length : Int32,
+  offset : Int32,
+  expect : Int32,
+  next : Int32,
+) -> Int32 =
   #| (memory_id, byte_length, offset, expect, next) => {
   #|   return globalThis.__atomics_node_backend.compareExchangeI32(
   #|     memory_id,
@@ -489,12 +489,12 @@ extern "js" fn atomics_node_compare_exchange_i32(
 
 ///|
 extern "js" fn atomics_node_wait_i32(
-  memory_id : Int,
-  byte_length : Int,
-  offset : Int,
-  expect : Int,
+  memory_id : Int32,
+  byte_length : Int32,
+  offset : Int32,
+  expect : Int32,
   timeout_ns : Int64,
-) -> Int =
+) -> Int32 =
   #| (memory_id, byte_length, offset, expect, timeout_ns) => {
   #|   return globalThis.__atomics_node_backend.waitI32(
   #|     memory_id,
@@ -507,10 +507,10 @@ extern "js" fn atomics_node_wait_i32(
 
 ///|
 extern "js" fn atomics_node_notify_one_i32(
-  memory_id : Int,
-  byte_length : Int,
-  offset : Int,
-) -> Int =
+  memory_id : Int32,
+  byte_length : Int32,
+  offset : Int32,
+) -> Int32 =
   #| (memory_id, byte_length, offset) => {
   #|   return globalThis.__atomics_node_backend.notifyOneI32(
   #|     memory_id,
@@ -521,10 +521,10 @@ extern "js" fn atomics_node_notify_one_i32(
 
 ///|
 extern "js" fn atomics_node_notify_all_i32(
-  memory_id : Int,
-  byte_length : Int,
-  offset : Int,
-) -> Int =
+  memory_id : Int32,
+  byte_length : Int32,
+  offset : Int32,
+) -> Int32 =
   #| (memory_id, byte_length, offset) => {
   #|   return globalThis.__atomics_node_backend.notifyAllI32(
   #|     memory_id,
@@ -535,10 +535,10 @@ extern "js" fn atomics_node_notify_all_i32(
 
 ///|
 extern "js" fn atomics_node_mutex_lock(
-  memory_id : Int,
-  byte_length : Int,
-  offset : Int,
-) -> Int =
+  memory_id : Int32,
+  byte_length : Int32,
+  offset : Int32,
+) -> Int32 =
   #| (memory_id, byte_length, offset) => {
   #|   return globalThis.__atomics_node_backend.mutexLock(
   #|     memory_id,
@@ -549,10 +549,10 @@ extern "js" fn atomics_node_mutex_lock(
 
 ///|
 extern "js" fn atomics_node_mutex_try_lock(
-  memory_id : Int,
-  byte_length : Int,
-  offset : Int,
-) -> Int =
+  memory_id : Int32,
+  byte_length : Int32,
+  offset : Int32,
+) -> Int32 =
   #| (memory_id, byte_length, offset) => {
   #|   return globalThis.__atomics_node_backend.mutexTryLock(
   #|     memory_id,
@@ -563,10 +563,10 @@ extern "js" fn atomics_node_mutex_try_lock(
 
 ///|
 extern "js" fn atomics_node_mutex_unlock(
-  memory_id : Int,
-  byte_length : Int,
-  offset : Int,
-) -> Int =
+  memory_id : Int32,
+  byte_length : Int32,
+  offset : Int32,
+) -> Int32 =
   #| (memory_id, byte_length, offset) => {
   #|   return globalThis.__atomics_node_backend.mutexUnlock(
   #|     memory_id,
@@ -576,7 +576,7 @@ extern "js" fn atomics_node_mutex_unlock(
   #| }
 
 ///|
-fn node_error(op_name : String, code : Int) -> @types.ThreadError {
+fn node_error(op_name : String, code : Int32) -> @types.ThreadError {
   match code {
     101 => @types.InvalidArgument(op_name + ": invalid memory id")
     102 => @types.InvalidArgument(op_name + ": invalid shared memory size")
@@ -612,7 +612,7 @@ fn[T] run_node_value(
 ///|
 fn run_node_unit(
   op_name : String,
-  run : () -> Int,
+  run : () -> Int32,
 ) -> Result[Unit, @types.ThreadError] {
   match run_node_value(op_name, run) {
     Ok(_) => Ok(())
@@ -623,7 +623,7 @@ fn run_node_unit(
 ///|
 fn run_node_bool(
   op_name : String,
-  run : () -> Int,
+  run : () -> Int32,
 ) -> Result[Bool, @types.ThreadError] {
   match run_node_value(op_name, run) {
     Ok(value) => Ok(value != 0)
@@ -633,7 +633,7 @@ fn run_node_bool(
 
 ///|
 fn decode_wait_result(
-  code : Int,
+  code : Int32,
 ) -> Result[@types.WaitResult, @types.ThreadError] {
   match code {
     0 => Ok(@types.wait_ok())
@@ -701,7 +701,7 @@ fn atomic_ops_node_worker() -> @types.AtomicOps {
         )
       })
     },
-    store_i32: fn(addr : @types.AtomicI32Ref, next : Int) {
+    store_i32: fn(addr : @types.AtomicI32Ref, next : Int32) {
       run_node_unit("atomic.store_i32", fn() {
         atomics_node_store_i32(
           addr.memory.memory_id,
@@ -711,7 +711,7 @@ fn atomic_ops_node_worker() -> @types.AtomicOps {
         )
       })
     },
-    add_i32: fn(addr : @types.AtomicI32Ref, delta : Int) {
+    add_i32: fn(addr : @types.AtomicI32Ref, delta : Int32) {
       run_node_value("atomic.add_i32", fn() {
         atomics_node_add_i32(
           addr.memory.memory_id,
@@ -723,8 +723,8 @@ fn atomic_ops_node_worker() -> @types.AtomicOps {
     },
     compare_exchange_i32: fn(
       addr : @types.AtomicI32Ref,
-      expect : Int,
-      next : Int,
+      expect : Int32,
+      next : Int32,
     ) {
       run_node_value("atomic.compare_exchange_i32", fn() {
         atomics_node_compare_exchange_i32(
@@ -738,7 +738,7 @@ fn atomic_ops_node_worker() -> @types.AtomicOps {
     },
     wait_i32: fn(
       addr : @types.AtomicI32Ref,
-      expect : Int,
+      expect : Int32,
       timeout_ns : Int64?,
     ) {
       let raw_timeout = match timeout_ns {

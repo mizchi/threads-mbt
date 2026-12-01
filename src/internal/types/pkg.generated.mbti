@@ -1,12 +1,16 @@
 // Generated using `moon info`, DON'T EDIT IT
 package "mizchi/threads/internal/types"
 
+import {
+  "moonbitlang/core/debug",
+}
+
 // Values
-pub fn atomic_i32(SharedMemory, Int) -> Result[AtomicI32Ref, ThreadError]
+pub fn atomic_i32(SharedMemory, Int32) -> Result[AtomicI32Ref, ThreadError]
 
 pub fn atomic_ops_unsupported() -> AtomicOps
 
-pub fn atomic_wait_i32(MultithreadPlatform, AtomicI32Ref, Int, timeout_ns? : Int64, caller_context? : WaitCallerContext) -> Result[WaitResult, ThreadError]
+pub fn atomic_wait_i32(MultithreadPlatform, AtomicI32Ref, Int32, timeout_ns? : Int64, caller_context? : WaitCallerContext) -> Result[WaitResult, ThreadError]
 
 pub fn backend_native() -> ThreadBackendKind
 
@@ -34,7 +38,7 @@ pub fn platform_capabilities(supports_join? : Bool, supports_detach? : Bool, sup
 
 pub fn registered_entry_double() -> RegisteredEntry
 
-pub fn registered_entry_from_id(Int) -> RegisteredEntry?
+pub fn registered_entry_from_id(Int32) -> RegisteredEntry?
 
 pub fn registered_entry_increment() -> RegisteredEntry
 
@@ -44,27 +48,27 @@ pub fn registered_entry_shared_counter_add() -> RegisteredEntry
 
 pub fn registered_entry_shared_counter_mutex() -> RegisteredEntry
 
-pub fn registered_entry_to_id(RegisteredEntry) -> Int
+pub fn registered_entry_to_id(RegisteredEntry) -> Int32
 
-pub fn shared_memory(Int, Int) -> Result[SharedMemory, ThreadError]
+pub fn shared_memory(Int32, Int32) -> Result[SharedMemory, ThreadError]
 
-pub fn spawn_options(detached? : Bool, stack_size? : Int, name? : String) -> SpawnOptions
+pub fn spawn_options(detached? : Bool, stack_size? : Int32, name? : String) -> SpawnOptions
 
-pub fn spawn_spec(Int, Int, options? : SpawnOptions) -> SpawnSpec
+pub fn spawn_spec(Int32, Int32, options? : SpawnOptions) -> SpawnSpec
 
-pub fn spawn_spec_registered(RegisteredEntry, Int, options? : SpawnOptions) -> SpawnSpec
+pub fn spawn_spec_registered(RegisteredEntry, Int32, options? : SpawnOptions) -> SpawnSpec
 
-pub fn thread_detach(MultithreadPlatform, Int) -> Result[Unit, ThreadError]
+pub fn thread_detach(MultithreadPlatform, Int32) -> Result[Unit, ThreadError]
 
 pub fn thread_error_host_failure(String) -> ThreadError
 
 pub fn thread_error_resource_exhausted() -> ThreadError
 
-pub fn thread_join(MultithreadPlatform, Int) -> Result[Int, ThreadError]
+pub fn thread_join(MultithreadPlatform, Int32) -> Result[Int32, ThreadError]
 
-pub async fn thread_join_async(MultithreadPlatform, Int, poll_interval_ms? : Int) -> Result[Int, ThreadError]
+pub async fn thread_join_async(MultithreadPlatform, Int32, poll_interval_ms? : Int32) -> Result[Int32, ThreadError]
 
-pub fn thread_ops((SpawnSpec) -> Result[Int, ThreadError], (Int) -> Result[Int, ThreadError], (Int) -> Result[Int?, ThreadError], (Int) -> Result[Unit, ThreadError], () -> Int) -> ThreadOps
+pub fn thread_ops((SpawnSpec) -> Result[Int32, ThreadError], (Int32) -> Result[Int32, ThreadError], (Int32) -> Result[Int32?, ThreadError], (Int32) -> Result[Unit, ThreadError], () -> Int32) -> ThreadOps
 
 pub fn thread_ops_unsupported() -> ThreadOps
 
@@ -87,17 +91,17 @@ pub fn web_worker_capabilities() -> PlatformCapabilities
 // Types and methods
 pub struct AtomicI32Ref {
   memory : SharedMemory
-  offset : Int
+  offset : Int32
 }
 
 pub(all) struct AtomicOps {
-  load_i32 : (AtomicI32Ref) -> Result[Int, ThreadError]
-  store_i32 : (AtomicI32Ref, Int) -> Result[Unit, ThreadError]
-  add_i32 : (AtomicI32Ref, Int) -> Result[Int, ThreadError]
-  compare_exchange_i32 : (AtomicI32Ref, Int, Int) -> Result[Int, ThreadError]
-  wait_i32 : (AtomicI32Ref, Int, Int64?) -> Result[WaitResult, ThreadError]
-  notify_one_i32 : (AtomicI32Ref) -> Result[Int, ThreadError]
-  notify_all_i32 : (AtomicI32Ref) -> Result[Int, ThreadError]
+  load_i32 : (AtomicI32Ref) -> Result[Int32, ThreadError]
+  store_i32 : (AtomicI32Ref, Int32) -> Result[Unit, ThreadError]
+  add_i32 : (AtomicI32Ref, Int32) -> Result[Int32, ThreadError]
+  compare_exchange_i32 : (AtomicI32Ref, Int32, Int32) -> Result[Int32, ThreadError]
+  wait_i32 : (AtomicI32Ref, Int32, Int64?) -> Result[WaitResult, ThreadError]
+  notify_one_i32 : (AtomicI32Ref) -> Result[Int32, ThreadError]
+  notify_all_i32 : (AtomicI32Ref) -> Result[Int32, ThreadError]
 }
 
 pub struct MultithreadPlatform {
@@ -125,6 +129,7 @@ pub struct PlatformCapabilities {
   supports_blocking_wait_on_main_thread : Bool
 }
 
+#derive(Eq, @debug.Debug)
 pub enum RegisteredEntry {
   EntryPassthrough
   EntryIncrement
@@ -132,77 +137,76 @@ pub enum RegisteredEntry {
   EntrySharedCounterAdd
   EntrySharedCounterMutex
 }
-pub impl Eq for RegisteredEntry
 pub impl Show for RegisteredEntry
 
 pub struct SharedMemory {
-  memory_id : Int
-  byte_length : Int
+  memory_id : Int32
+  byte_length : Int32
 }
 
 pub struct SpawnOptions {
   detached : Bool
-  stack_size : Int?
+  stack_size : Int32?
   name : String?
 }
 
 pub struct SpawnSpec {
-  entry_id : Int
-  start_arg : Int
+  entry_id : Int32
+  start_arg : Int32
   options : SpawnOptions
 }
 
+#derive(Eq, @debug.Debug)
 pub(all) enum ThreadBackendKind {
   BackendNative
   BackendNodeWorker
   BackendWebWorker
   BackendWasiThreads
 }
-pub impl Eq for ThreadBackendKind
+pub fn ThreadBackendKind::to_string(Self) -> String
 pub impl Show for ThreadBackendKind
 
+#derive(Eq, @debug.Debug)
 pub(all) enum ThreadError {
   Unsupported(String)
   InvalidArgument(String)
   ResourceExhausted
   HostFailure(String)
 }
-pub impl Eq for ThreadError
 pub impl Show for ThreadError
 
 pub(all) struct ThreadOps {
-  spawn : (SpawnSpec) -> Result[Int, ThreadError]
-  join : (Int) -> Result[Int, ThreadError]
-  try_join : (Int) -> Result[Int?, ThreadError]
-  detach : (Int) -> Result[Unit, ThreadError]
-  current_thread_id : () -> Int
+  spawn : (SpawnSpec) -> Result[Int32, ThreadError]
+  join : (Int32) -> Result[Int32, ThreadError]
+  try_join : (Int32) -> Result[Int32?, ThreadError]
+  detach : (Int32) -> Result[Unit, ThreadError]
+  current_thread_id : () -> Int32
 }
 
+#derive(Eq, @debug.Debug)
 pub(all) enum WaitCallerContext {
   CallerMainThread
   CallerWorkerThread
 }
-pub impl Eq for WaitCallerContext
 pub impl Show for WaitCallerContext
 
+#derive(Eq, @debug.Debug)
 pub enum WaitResult {
   WaitOk
   WaitNotEqual
   WaitTimedOut
 }
-pub impl Eq for WaitResult
 pub impl Show for WaitResult
 
 // Type aliases
-pub type AtomicOffset = Int
+pub type AtomicOffset = Int32
 
-pub type EntryId = Int
+pub type EntryId = Int32
 
-pub type SharedMemoryId = Int
+pub type SharedMemoryId = Int32
 
-pub type StartArg = Int
+pub type StartArg = Int32
 
-pub type ThreadId = Int
+pub type ThreadId = Int32
 
 // Traits
-

@@ -1,25 +1,26 @@
 ///|
-pub type ThreadId = Int
+pub type ThreadId = Int32
 
 ///|
-pub type EntryId = Int
+pub type EntryId = Int32
 
 ///|
-pub type StartArg = Int
+pub type StartArg = Int32
 
 ///|
-pub type SharedMemoryId = Int
+pub type SharedMemoryId = Int32
 
 ///|
-pub type AtomicOffset = Int
+pub type AtomicOffset = Int32
 
 ///|
+#derive(Debug, Eq)
 pub(all) enum ThreadBackendKind {
   BackendNative
   BackendNodeWorker
   BackendWebWorker
   BackendWasiThreads
-} derive(Show, Eq)
+}
 
 ///|
 pub fn backend_native() -> ThreadBackendKind {
@@ -42,12 +43,13 @@ pub fn backend_wasi_threads() -> ThreadBackendKind {
 }
 
 ///|
+#derive(Debug, Eq)
 pub(all) enum ThreadError {
   Unsupported(String)
   InvalidArgument(String)
   ResourceExhausted
   HostFailure(String)
-} derive(Show, Eq)
+}
 
 ///|
 pub fn thread_error_resource_exhausted() -> ThreadError {
@@ -60,11 +62,12 @@ pub fn thread_error_host_failure(message : String) -> ThreadError {
 }
 
 ///|
+#derive(Debug, Eq)
 pub enum WaitResult {
   WaitOk
   WaitNotEqual
   WaitTimedOut
-} derive(Show, Eq)
+}
 
 ///|
 pub fn wait_ok() -> WaitResult {
@@ -82,10 +85,11 @@ pub fn wait_timed_out() -> WaitResult {
 }
 
 ///|
+#derive(Debug, Eq)
 pub(all) enum WaitCallerContext {
   CallerMainThread
   CallerWorkerThread
-} derive(Show, Eq)
+}
 
 ///|
 pub fn wait_caller_main_thread() -> WaitCallerContext {
@@ -100,17 +104,17 @@ pub fn wait_caller_worker_thread() -> WaitCallerContext {
 ///|
 pub struct SpawnOptions {
   detached : Bool
-  stack_size : Int?
+  stack_size : Int32?
   name : String?
 }
 
 ///|
 pub fn spawn_options(
-  detached? : Bool = false,
-  stack_size? : Int,
+  detached~ : Bool = false,
+  stack_size? : Int32,
   name? : String,
 ) -> SpawnOptions {
-  { detached, stack_size, name }
+  { detached, stack_size, name, }
 }
 
 ///|
@@ -121,13 +125,14 @@ pub struct SpawnSpec {
 }
 
 ///|
+#derive(Debug, Eq)
 pub enum RegisteredEntry {
   EntryPassthrough
   EntryIncrement
   EntryDouble
   EntrySharedCounterAdd
   EntrySharedCounterMutex
-} derive(Show, Eq)
+}
 
 ///|
 pub fn registered_entry_passthrough() -> RegisteredEntry {
@@ -181,16 +186,16 @@ pub fn registered_entry_from_id(entry_id : EntryId) -> RegisteredEntry? {
 pub fn spawn_spec(
   entry_id : EntryId,
   start_arg : StartArg,
-  options? : SpawnOptions = spawn_options(),
+  options~ : SpawnOptions = spawn_options(),
 ) -> SpawnSpec {
-  { entry_id, start_arg, options }
+  { entry_id, start_arg, options, }
 }
 
 ///|
 pub fn spawn_spec_registered(
   entry : RegisteredEntry,
   start_arg : StartArg,
-  options? : SpawnOptions = spawn_options(),
+  options~ : SpawnOptions = spawn_options(),
 ) -> SpawnSpec {
   spawn_spec(registered_entry_to_id(entry), start_arg, options~)
 }
@@ -198,13 +203,13 @@ pub fn spawn_spec_registered(
 ///|
 pub struct SharedMemory {
   memory_id : SharedMemoryId
-  byte_length : Int
+  byte_length : Int32
 }
 
 ///|
 pub fn shared_memory(
   memory_id : SharedMemoryId,
-  byte_length : Int,
+  byte_length : Int32,
 ) -> Result[SharedMemory, ThreadError] {
   if memory_id < 0 {
     Err(InvalidArgument("memory_id must be >= 0"))
@@ -213,7 +218,7 @@ pub fn shared_memory(
   } else if byte_length % 4 != 0 {
     Err(InvalidArgument("shared memory byte_length must be 4-byte aligned"))
   } else {
-    Ok(SharedMemory::{ memory_id, byte_length })
+    Ok(SharedMemory::{ memory_id, byte_length, })
   }
 }
 
@@ -233,7 +238,7 @@ pub fn atomic_i32(
   } else if offset + 4 > memory.byte_length {
     Err(InvalidArgument("atomic i32 requires offset + 4 <= shared memory size"))
   } else {
-    Ok(AtomicI32Ref::{ memory, offset })
+    Ok(AtomicI32Ref::{ memory, offset, })
   }
 }
 
@@ -250,21 +255,24 @@ pub fn mutex_ref(state : AtomicI32Ref) -> MutexRef {
 ///|
 pub(all) struct ThreadOps {
   spawn : (SpawnSpec) -> Result[ThreadId, ThreadError]
-  join : (ThreadId) -> Result[Int, ThreadError]
-  try_join : (ThreadId) -> Result[Int?, ThreadError]
+  join : (ThreadId) -> Result[Int32, ThreadError]
+  try_join : (ThreadId) -> Result[Int32?, ThreadError]
   detach : (ThreadId) -> Result[Unit, ThreadError]
   current_thread_id : () -> ThreadId
 }
 
 ///|
 pub(all) struct AtomicOps {
-  load_i32 : (AtomicI32Ref) -> Result[Int, ThreadError]
-  store_i32 : (AtomicI32Ref, Int) -> Result[Unit, ThreadError]
-  add_i32 : (AtomicI32Ref, Int) -> Result[Int, ThreadError]
-  compare_exchange_i32 : (AtomicI32Ref, Int, Int) -> Result[Int, ThreadError]
-  wait_i32 : (AtomicI32Ref, Int, Int64?) -> Result[WaitResult, ThreadError]
-  notify_one_i32 : (AtomicI32Ref) -> Result[Int, ThreadError]
-  notify_all_i32 : (AtomicI32Ref) -> Result[Int, ThreadError]
+  load_i32 : (AtomicI32Ref) -> Result[Int32, ThreadError]
+  store_i32 : (AtomicI32Ref, Int32) -> Result[Unit, ThreadError]
+  add_i32 : (AtomicI32Ref, Int32) -> Result[Int32, ThreadError]
+  compare_exchange_i32 : (AtomicI32Ref, Int32, Int32) -> Result[
+    Int32,
+    ThreadError,
+  ]
+  wait_i32 : (AtomicI32Ref, Int32, Int64?) -> Result[WaitResult, ThreadError]
+  notify_one_i32 : (AtomicI32Ref) -> Result[Int32, ThreadError]
+  notify_all_i32 : (AtomicI32Ref) -> Result[Int32, ThreadError]
 }
 
 ///|
@@ -284,10 +292,10 @@ pub struct PlatformCapabilities {
 
 ///|
 pub fn platform_capabilities(
-  supports_join? : Bool = true,
-  supports_detach? : Bool = true,
-  supports_wait_timeout? : Bool = true,
-  supports_blocking_wait_on_main_thread? : Bool = true,
+  supports_join~ : Bool = true,
+  supports_detach~ : Bool = true,
+  supports_wait_timeout~ : Bool = true,
+  supports_blocking_wait_on_main_thread~ : Bool = true,
 ) -> PlatformCapabilities {
   {
     supports_join,
@@ -346,12 +354,12 @@ fn[T] unsupported_result(message : String) -> Result[T, ThreadError] {
 ///|
 pub fn thread_ops(
   spawn : (SpawnSpec) -> Result[ThreadId, ThreadError],
-  join : (ThreadId) -> Result[Int, ThreadError],
-  try_join : (ThreadId) -> Result[Int?, ThreadError],
+  join : (ThreadId) -> Result[Int32, ThreadError],
+  try_join : (ThreadId) -> Result[Int32?, ThreadError],
   detach : (ThreadId) -> Result[Unit, ThreadError],
   current_thread_id : () -> ThreadId,
 ) -> ThreadOps {
-  { spawn, join, try_join, detach, current_thread_id }
+  { spawn, join, try_join, detach, current_thread_id, }
 }
 
 ///|
@@ -377,27 +385,24 @@ pub fn thread_ops_unsupported() -> ThreadOps {
 pub async fn thread_join_async(
   platform : MultithreadPlatform,
   thread_id : ThreadId,
-  poll_interval_ms? : Int = 1,
-) -> Result[Int, ThreadError] {
-  if not(platform.capabilities.supports_join) {
+  poll_interval_ms~ : Int32 = 1,
+) -> Result[Int32, ThreadError] {
+  if !platform.capabilities.supports_join {
     Err(Unsupported("thread.join is not supported by this backend"))
   } else if poll_interval_ms < 0 {
     Err(InvalidArgument("thread.join_async: poll_interval_ms must be >= 0"))
   } else {
-    loop 0 {
-      i =>
-        match (platform.thread.try_join)(thread_id) {
-          Ok(Some(value)) => break Ok(value)
-          Ok(None) => {
-            if poll_interval_ms == 0 {
-              @async.pause()
-            } else {
-              @async.sleep(poll_interval_ms)
-            }
-            continue i + 1
+    for ;; {
+      match (platform.thread.try_join)(thread_id) {
+        Ok(Some(value)) => break Ok(value)
+        Ok(None) =>
+          if poll_interval_ms == 0 {
+            @async.pause()
+          } else {
+            @async.sleep(poll_interval_ms)
           }
-          Err(err) => break Err(err)
-        }
+        Err(err) => break Err(err)
+      }
     }
   }
 }
@@ -408,16 +413,20 @@ pub fn atomic_ops_unsupported() -> AtomicOps {
     load_i32: fn(_addr : AtomicI32Ref) {
       unsupported_result("atomic.load_i32 is not configured")
     },
-    store_i32: fn(_addr : AtomicI32Ref, _next : Int) {
+    store_i32: fn(_addr : AtomicI32Ref, _next : Int32) {
       unsupported_result("atomic.store_i32 is not configured")
     },
-    add_i32: fn(_addr : AtomicI32Ref, _delta : Int) {
+    add_i32: fn(_addr : AtomicI32Ref, _delta : Int32) {
       unsupported_result("atomic.add_i32 is not configured")
     },
-    compare_exchange_i32: fn(_addr : AtomicI32Ref, _expect : Int, _next : Int) {
+    compare_exchange_i32: fn(
+      _addr : AtomicI32Ref,
+      _expect : Int32,
+      _next : Int32,
+    ) {
       unsupported_result("atomic.compare_exchange_i32 is not configured")
     },
-    wait_i32: fn(_addr : AtomicI32Ref, _expect : Int, _timeout_ns : Int64?) {
+    wait_i32: fn(_addr : AtomicI32Ref, _expect : Int32, _timeout_ns : Int64?) {
       unsupported_result("atomic.wait_i32 is not configured")
     },
     notify_one_i32: fn(_addr : AtomicI32Ref) {
@@ -450,16 +459,16 @@ pub fn multithread_platform(
   thread : ThreadOps,
   atomics : AtomicOps,
   mutex : MutexOps,
-  capabilities? : PlatformCapabilities = default_capabilities_for_backend(
+  capabilities~ : PlatformCapabilities = default_capabilities_for_backend(
     backend_kind,
   ),
 ) -> MultithreadPlatform {
-  { backend_kind, thread, atomics, mutex, capabilities }
+  { backend_kind, thread, atomics, mutex, capabilities, }
 }
 
 ///|
 pub fn multithread_platform_unsupported(
-  backend_kind? : ThreadBackendKind = BackendWasiThreads,
+  backend_kind~ : ThreadBackendKind = BackendWasiThreads,
 ) -> MultithreadPlatform {
   multithread_platform(
     backend_kind,
@@ -473,8 +482,8 @@ pub fn multithread_platform_unsupported(
 pub fn thread_join(
   platform : MultithreadPlatform,
   thread_id : ThreadId,
-) -> Result[Int, ThreadError] {
-  if not(platform.capabilities.supports_join) {
+) -> Result[Int32, ThreadError] {
+  if !platform.capabilities.supports_join {
     Err(Unsupported("thread.join is not supported by this backend"))
   } else {
     (platform.thread.join)(thread_id)
@@ -486,7 +495,7 @@ pub fn thread_detach(
   platform : MultithreadPlatform,
   thread_id : ThreadId,
 ) -> Result[Unit, ThreadError] {
-  if not(platform.capabilities.supports_detach) {
+  if !platform.capabilities.supports_detach {
     Err(Unsupported("thread.detach is not supported by this backend"))
   } else {
     (platform.thread.detach)(thread_id)
@@ -497,14 +506,14 @@ pub fn thread_detach(
 pub fn atomic_wait_i32(
   platform : MultithreadPlatform,
   addr : AtomicI32Ref,
-  expect : Int,
+  expect : Int32,
   timeout_ns? : Int64,
-  caller_context? : WaitCallerContext = CallerWorkerThread,
+  caller_context~ : WaitCallerContext = CallerWorkerThread,
 ) -> Result[WaitResult, ThreadError] {
-  if timeout_ns is Some(_) && not(platform.capabilities.supports_wait_timeout) {
+  if timeout_ns is Some(_) && !platform.capabilities.supports_wait_timeout {
     Err(Unsupported("atomic.wait_i32 timeout is not supported by this backend"))
   } else if caller_context == CallerMainThread &&
-    not(platform.capabilities.supports_blocking_wait_on_main_thread) {
+    !platform.capabilities.supports_blocking_wait_on_main_thread {
     Err(
       Unsupported(
         "atomic.wait_i32 is not allowed on main thread for this backend",
@@ -513,4 +522,32 @@ pub fn atomic_wait_i32(
   } else {
     (platform.atomics.wait_i32)(addr, expect, timeout_ns)
   }
+}
+
+///|
+pub extend ThreadBackendKind with Show::{to_string}
+
+///|
+pub impl Show for ThreadBackendKind with fn output(self, logger) {
+  logger.write_string(@debug.to_string(self))
+}
+
+///|
+pub impl Show for ThreadError with fn output(self, logger) {
+  logger.write_string(@debug.to_string(self))
+}
+
+///|
+pub impl Show for WaitResult with fn output(self, logger) {
+  logger.write_string(@debug.to_string(self))
+}
+
+///|
+pub impl Show for WaitCallerContext with fn output(self, logger) {
+  logger.write_string(@debug.to_string(self))
+}
+
+///|
+pub impl Show for RegisteredEntry with fn output(self, logger) {
+  logger.write_string(@debug.to_string(self))
 }

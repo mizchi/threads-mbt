@@ -26,8 +26,8 @@ pub fn multithread_platform_auto() -> @types.MultithreadPlatform {
 pub async fn thread_join_portable(
   platform : @types.MultithreadPlatform,
   thread_id : @types.ThreadId,
-  poll_interval_ms? : Int = 1,
-) -> Result[Int, @types.ThreadError] {
+  poll_interval_ms~ : Int32 = 1,
+) -> Result[Int32, @types.ThreadError] {
   if platform.backend_kind == @types.backend_web_worker() {
     @types.thread_join_async(platform, thread_id, poll_interval_ms~)
   } else {
@@ -39,8 +39,8 @@ pub async fn thread_join_portable(
 pub async fn thread_spawn_join_portable(
   platform : @types.MultithreadPlatform,
   spec : @types.SpawnSpec,
-  poll_interval_ms? : Int = 1,
-) -> Result[Int, @types.ThreadError] {
+  poll_interval_ms~ : Int32 = 1,
+) -> Result[Int32, @types.ThreadError] {
   match (platform.thread.spawn)(spec) {
     Ok(thread_id) =>
       thread_join_portable(platform, thread_id, poll_interval_ms~)
