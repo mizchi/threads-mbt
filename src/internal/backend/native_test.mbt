@@ -1,6 +1,6 @@
 ///|
 test "native c backend: spawn and join" {
-  let platform = multithread_platform_native_c()
+  let platform = @backend.multithread_platform_native_c()
   let thread_id = (platform.thread.spawn)(@types.spawn_spec(0, 41)).unwrap()
   let code = @types.thread_join(platform, thread_id).unwrap()
   assert_eq(code, 41)
@@ -8,7 +8,7 @@ test "native c backend: spawn and join" {
 
 ///|
 test "native c backend: atomic ops and mutex ops" {
-  let platform = multithread_platform_native_c()
+  let platform = @backend.multithread_platform_native_c()
   let memory = @types.shared_memory(1, 64).unwrap()
   let value_addr = @types.atomic_i32(memory, 0).unwrap()
   let mutex_addr = @types.atomic_i32(memory, 4).unwrap()

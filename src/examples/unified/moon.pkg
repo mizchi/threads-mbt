@@ -1,10 +1,11 @@
 import {
-  "mizchi/threads" @threads,
-  "moonbitlang/async" @async,
+  "mizchi/threads",
+  "moonbitlang/async",
 }
 
+pkgtype(kind: "executable")
+
 options(
-  "is-main": true,
   link: {
     "wasm": {
       "exports": [ "wasi_thread_start", "wasi_unified_spawn_join" ],

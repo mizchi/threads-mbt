@@ -2,98 +2,101 @@
 extern "C" fn atomics_native_error_clear() -> Unit = "atomics_native_error_clear"
 
 ///|
-extern "C" fn atomics_native_error_code() -> Int = "atomics_native_error_code"
+extern "C" fn atomics_native_error_code() -> Int32 = "atomics_native_error_code"
 
 ///|
-extern "C" fn atomics_native_spawn(entry_id : Int, start_arg : Int) -> Int = "atomics_native_spawn"
+extern "C" fn atomics_native_spawn(
+  entry_id : Int32,
+  start_arg : Int32,
+) -> Int32 = "atomics_native_spawn"
 
 ///|
-extern "C" fn atomics_native_join(thread_id : Int) -> Int = "atomics_native_join"
+extern "C" fn atomics_native_join(thread_id : Int32) -> Int32 = "atomics_native_join"
 
 ///|
-extern "C" fn atomics_native_detach(thread_id : Int) -> Int = "atomics_native_detach"
+extern "C" fn atomics_native_detach(thread_id : Int32) -> Int32 = "atomics_native_detach"
 
 ///|
-extern "C" fn atomics_native_current_thread_id() -> Int = "atomics_native_current_thread_id"
+extern "C" fn atomics_native_current_thread_id() -> Int32 = "atomics_native_current_thread_id"
 
 ///|
 extern "C" fn atomics_native_load_i32(
-  memory_id : Int,
-  byte_length : Int,
-  offset : Int,
-) -> Int = "atomics_native_load_i32"
+  memory_id : Int32,
+  byte_length : Int32,
+  offset : Int32,
+) -> Int32 = "atomics_native_load_i32"
 
 ///|
 extern "C" fn atomics_native_store_i32(
-  memory_id : Int,
-  byte_length : Int,
-  offset : Int,
-  value : Int,
-) -> Int = "atomics_native_store_i32"
+  memory_id : Int32,
+  byte_length : Int32,
+  offset : Int32,
+  value : Int32,
+) -> Int32 = "atomics_native_store_i32"
 
 ///|
 extern "C" fn atomics_native_add_i32(
-  memory_id : Int,
-  byte_length : Int,
-  offset : Int,
-  delta : Int,
-) -> Int = "atomics_native_add_i32"
+  memory_id : Int32,
+  byte_length : Int32,
+  offset : Int32,
+  delta : Int32,
+) -> Int32 = "atomics_native_add_i32"
 
 ///|
 extern "C" fn atomics_native_compare_exchange_i32(
-  memory_id : Int,
-  byte_length : Int,
-  offset : Int,
-  expect : Int,
-  next : Int,
-) -> Int = "atomics_native_compare_exchange_i32"
+  memory_id : Int32,
+  byte_length : Int32,
+  offset : Int32,
+  expect : Int32,
+  next : Int32,
+) -> Int32 = "atomics_native_compare_exchange_i32"
 
 ///|
 extern "C" fn atomics_native_wait_i32(
-  memory_id : Int,
-  byte_length : Int,
-  offset : Int,
-  expect : Int,
+  memory_id : Int32,
+  byte_length : Int32,
+  offset : Int32,
+  expect : Int32,
   timeout_ns : Int64,
-) -> Int = "atomics_native_wait_i32"
+) -> Int32 = "atomics_native_wait_i32"
 
 ///|
 extern "C" fn atomics_native_notify_one_i32(
-  memory_id : Int,
-  byte_length : Int,
-  offset : Int,
-) -> Int = "atomics_native_notify_one_i32"
+  memory_id : Int32,
+  byte_length : Int32,
+  offset : Int32,
+) -> Int32 = "atomics_native_notify_one_i32"
 
 ///|
 extern "C" fn atomics_native_notify_all_i32(
-  memory_id : Int,
-  byte_length : Int,
-  offset : Int,
-) -> Int = "atomics_native_notify_all_i32"
+  memory_id : Int32,
+  byte_length : Int32,
+  offset : Int32,
+) -> Int32 = "atomics_native_notify_all_i32"
 
 ///|
 extern "C" fn atomics_native_mutex_lock(
-  memory_id : Int,
-  byte_length : Int,
-  offset : Int,
-) -> Int = "atomics_native_mutex_lock"
+  memory_id : Int32,
+  byte_length : Int32,
+  offset : Int32,
+) -> Int32 = "atomics_native_mutex_lock"
 
 ///|
 extern "C" fn atomics_native_mutex_try_lock(
-  memory_id : Int,
-  byte_length : Int,
-  offset : Int,
-) -> Int = "atomics_native_mutex_try_lock"
+  memory_id : Int32,
+  byte_length : Int32,
+  offset : Int32,
+) -> Int32 = "atomics_native_mutex_try_lock"
 
 ///|
 extern "C" fn atomics_native_mutex_unlock(
-  memory_id : Int,
-  byte_length : Int,
-  offset : Int,
-) -> Int = "atomics_native_mutex_unlock"
+  memory_id : Int32,
+  byte_length : Int32,
+  offset : Int32,
+) -> Int32 = "atomics_native_mutex_unlock"
 
 ///|
-fn native_error(op_name : String, code : Int) -> @types.ThreadError {
+fn native_error(op_name : String, code : Int32) -> @types.ThreadError {
   match code {
     101 => @types.InvalidArgument(op_name + ": invalid memory id")
     102 => @types.InvalidArgument(op_name + ": invalid shared memory size")
@@ -126,7 +129,7 @@ fn[T] run_native_value(
 ///|
 fn run_native_unit(
   op_name : String,
-  run : () -> Int,
+  run : () -> Int32,
 ) -> Result[Unit, @types.ThreadError] {
   match run_native_value(op_name, run) {
     Ok(_) => Ok(())
@@ -137,7 +140,7 @@ fn run_native_unit(
 ///|
 fn run_native_bool(
   op_name : String,
-  run : () -> Int,
+  run : () -> Int32,
 ) -> Result[Bool, @types.ThreadError] {
   match run_native_value(op_name, run) {
     Ok(value) => Ok(value != 0)
@@ -147,7 +150,7 @@ fn run_native_bool(
 
 ///|
 fn decode_wait_result(
-  code : Int,
+  code : Int32,
 ) -> Result[@types.WaitResult, @types.ThreadError] {
   match code {
     0 => Ok(@types.wait_ok())
@@ -214,7 +217,7 @@ fn atomic_ops_native_c() -> @types.AtomicOps {
         )
       })
     },
-    store_i32: fn(addr : @types.AtomicI32Ref, next : Int) {
+    store_i32: fn(addr : @types.AtomicI32Ref, next : Int32) {
       run_native_unit("atomic.store_i32", fn() {
         atomics_native_store_i32(
           addr.memory.memory_id,
@@ -224,7 +227,7 @@ fn atomic_ops_native_c() -> @types.AtomicOps {
         )
       })
     },
-    add_i32: fn(addr : @types.AtomicI32Ref, delta : Int) {
+    add_i32: fn(addr : @types.AtomicI32Ref, delta : Int32) {
       run_native_value("atomic.add_i32", fn() {
         atomics_native_add_i32(
           addr.memory.memory_id,
@@ -236,8 +239,8 @@ fn atomic_ops_native_c() -> @types.AtomicOps {
     },
     compare_exchange_i32: fn(
       addr : @types.AtomicI32Ref,
-      expect : Int,
-      next : Int,
+      expect : Int32,
+      next : Int32,
     ) {
       run_native_value("atomic.compare_exchange_i32", fn() {
         atomics_native_compare_exchange_i32(
@@ -251,7 +254,7 @@ fn atomic_ops_native_c() -> @types.AtomicOps {
     },
     wait_i32: fn(
       addr : @types.AtomicI32Ref,
-      expect : Int,
+      expect : Int32,
       timeout_ns : Int64?,
     ) {
       let raw_timeout = match timeout_ns {

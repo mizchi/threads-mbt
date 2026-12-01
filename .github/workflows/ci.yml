@@ -24,5 +24,7 @@ jobs:
         run: moon update
       - name: Moon check
         run: moon check --deny-warn --target ${{ matrix.target }}
+      - name: Moon build
+        run: moon build --target ${{ matrix.target }} --release
       - name: Moon test
         run: moon test --target ${{ matrix.target }}

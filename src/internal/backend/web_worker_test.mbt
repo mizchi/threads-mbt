@@ -56,7 +56,7 @@ extern "js" fn test_reset_web_backend() -> Unit =
 
 ///|
 test "web worker backend exposes expected capability flags" {
-  let platform = multithread_platform_web_worker()
+  let platform = @backend.multithread_platform_web_worker()
   assert_eq(platform.backend_kind, @types.backend_web_worker())
   assert_eq(platform.capabilities.supports_join, true)
   assert_eq(platform.capabilities.supports_detach, true)
@@ -67,12 +67,12 @@ test "web worker backend exposes expected capability flags" {
 ///|
 test "web worker backend supports browser and deno runtimes" {
   if runtime_is_browser() || runtime_is_deno() {
-    let platform = multithread_platform_web_worker()
+    let platform = @backend.multithread_platform_web_worker()
     let thread_id = (platform.thread.spawn)(@types.spawn_spec(1, 41)).unwrap()
     let code = @types.thread_join(platform, thread_id).unwrap()
     assert_eq(code, 42)
   } else {
-    let platform = multithread_platform_web_worker()
+    let platform = @backend.multithread_platform_web_worker()
     match (platform.thread.spawn)(@types.spawn_spec(1, 41)) {
       Err(@types.Unsupported(_)) => assert_true(true)
       _ => assert_true(false)
@@ -87,7 +87,7 @@ test "web worker backend rejects browser main thread when Worker is missing" {
   } else {
     test_patch_browser_without_worker()
     test_reset_web_backend()
-    let platform = multithread_platform_web_worker()
+    let platform = @backend.multithread_platform_web_worker()
     let spawn_result = (platform.thread.spawn)(@types.spawn_spec(1, 41))
     test_restore_runtime_patch()
     test_reset_web_backend()

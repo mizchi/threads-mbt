@@ -3,53 +3,53 @@ package "mizchi/threads/bench"
 
 import {
   "mizchi/threads/internal/types",
+  "moonbitlang/core/json",
 }
 
 // Values
-pub fn bench_config_from_args(Array[String], default_threads? : Int, default_warmup? : Int, default_iterations? : Int, default_loops_per_thread? : Int) -> BenchConfig
+pub fn bench_config_from_args(Array[String], default_threads? : Int32, default_warmup? : Int32, default_iterations? : Int32, default_loops_per_thread? : Int32) -> BenchConfig
 
 pub fn bench_now_ms() -> UInt64
 
 pub fn bench_package_touch() -> Unit
 
-pub fn benchmark_all(String, @types.MultithreadPlatform, threads? : Int, warmup? : Int, iterations? : Int, loops_per_thread? : Int) -> ThreadingBenchRunReport
+pub fn benchmark_all(String, @types.MultithreadPlatform, threads? : Int32, warmup? : Int32, iterations? : Int32, loops_per_thread? : Int32) -> ThreadingBenchRunReport
 
-pub async fn benchmark_all_async(String, @types.MultithreadPlatform, threads? : Int, warmup? : Int, iterations? : Int, loops_per_thread? : Int) -> ThreadingBenchRunReport
+pub async fn benchmark_all_async(String, @types.MultithreadPlatform, threads? : Int32, warmup? : Int32, iterations? : Int32, loops_per_thread? : Int32) -> ThreadingBenchRunReport
 
 pub fn print_report(ThreadingBenchRunReport) -> Unit
 
 // Errors
 
 // Types and methods
+#derive(@json.ToJson)
 pub struct BenchConfig {
-  threads : Int
-  warmup : Int
-  iterations : Int
-  loops_per_thread : Int
+  threads : Int32
+  warmup : Int32
+  iterations : Int32
+  loops_per_thread : Int32
 }
-pub impl ToJson for BenchConfig
 
+#derive(@json.ToJson)
 pub struct BenchScenarioResult {
   scenario : String
-  warmup : Int
-  iterations : Int
+  warmup : Int32
+  iterations : Int32
   elapsed_ms : UInt64
-  checksum : Int
+  checksum : Int32
 }
-pub impl ToJson for BenchScenarioResult
 
+#derive(@json.ToJson)
 pub struct ThreadingBenchRunReport {
   backend : String
-  threads : Int
-  warmup : Int
-  iterations : Int
-  loops_per_thread : Int
+  threads : Int32
+  warmup : Int32
+  iterations : Int32
+  loops_per_thread : Int32
   timestamp_ms : UInt64
   scenarios : Array[BenchScenarioResult]
 }
-pub impl ToJson for ThreadingBenchRunReport
 
 // Type aliases
 
 // Traits
-

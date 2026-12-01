@@ -1,9 +1,9 @@
 ///|
 extern "js" fn browser_bench_config_int(
   key : String,
-  fallback : Int,
-  min_value : Int,
-) -> Int =
+  fallback : Int32,
+  min_value : Int32,
+) -> Int32 =
   #| (key, fallback, min_value) => {
   #|   const cfg = globalThis.__atomics_bench_config;
   #|   if (cfg === null || typeof cfg !== "object") {

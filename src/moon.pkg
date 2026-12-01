@@ -1,7 +1,7 @@
 import {
-  "mizchi/threads/internal/types" @types,
-  "mizchi/threads/internal/backend" @backend,
-  "moonbitlang/async" @async,
+  "mizchi/threads/internal/types",
+  "mizchi/threads/internal/backend",
+  "moonbitlang/async",
   "moonbitlang/async/cond_var" @async_cond_var,
   "moonbitlang/async/semaphore" @async_semaphore,
 }
